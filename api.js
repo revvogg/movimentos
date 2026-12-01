@@ -49,9 +49,9 @@
     [15, 1.5, "Time maior que o indivíduo", "Uma única foto com 8 ou mais pessoas de pelo menos 3 áreas diferentes."]
   ].map(([id, points, title, description]) => ({ id, title, category: "FESTA", points, description, kind: "cartao", active: true }));
   const HOME = [
-    [201, "Ação da CIPA", "Foto ou print seu participando de uma ação da CIPA."],
-    [202, "Cafezinho Virtual", "Print do Cafezinho Virtual com a galera reunida."],
-    [203, "Clube do Livro", "Foto com o livro do momento ou print do encontro do Clube do Livro."],
+    [201, "Parceiro de home office", "Foto com o seu parceiro de home office: gente, planta ou pet."],
+    [202, "Natal Solidário", "Foto ou print do comprovante da adoção da sua cartinha do Natal Solidário."],
+    [203, "Momento de leitura", "Registre um momento de leitura ou mostre o seu livro de cabeceira do momento."],
     [204, "Autocuidado do dia", "Registre uma pausa de autocuidado: alongamento, água, caminhada, respiro."],
     [205, "Daily em movimento", "Print da sua daily com o time (com todo mundo de acordo)."],
     [206, "Revvo Saúde em ação", "Foto da sua atividade física da semana."],

@@ -347,3 +347,22 @@ main{width:100%;max-width:1120px;margin:0 auto;padding:0 max(16px,env(safe-area-
 .how li:nth-child(4) .ic{border-color:var(--stop)}
 .how li:nth-child(5) .ic{border-color:rgba(0,107,255,.9)}
 .how li:nth-child(6) .ic{border-color:rgba(255,255,255,.7)}
+
+/* abas: Início + 3 */
+.tabs{grid-template-columns:repeat(4,1fr);width:min(460px,calc(100% - 20px))}
+.tabs button{font-size:10.5px}
+
+/* tela inicial já logado */
+.logado{display:grid;gap:12px;padding-top:20px;border-top:1px solid var(--line)}
+.logado p{margin:0;color:var(--muted)}
+.logado b{color:var(--text)}
+
+/* Área do RH como página própria */
+.admin-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.admin-head h2{font-size:22px}
+
+/* confirmação depois do envio: fundo mais fechado para ler bem */
+.done-overlay{background:radial-gradient(circle at 50% 35%,rgba(0,107,255,.38),rgba(4,6,12,.97) 55%),rgba(4,6,12,.97);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.done-overlay .box{padding:28px 22px;border-radius:28px;background:rgba(10,14,28,.96);border:1px solid var(--line-2);box-shadow:0 30px 80px -20px rgba(0,0,0,.9)}
+.done-overlay .next{background:rgba(255,255,255,.06)}
+body.dentro .hero-brand{display:none}

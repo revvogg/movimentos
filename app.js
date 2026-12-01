@@ -19,8 +19,19 @@
   const aberto = () => !ev || ev.status === "aberto";
   const vibrar = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { } };
   function toast(msg, stop) { const t = $("#toast"); t.textContent = msg; t.className = "toast show" + (stop ? " stop" : ""); clearTimeout(t._t); t._t = setTimeout(() => t.className = "toast", 3600); }
-  function show(id) { document.body.classList.toggle("sem-topo", id === "welcome"); ["welcome", "app"].forEach(x => $("#" + x).classList.toggle("hidden", x !== id)); $("#tabs").classList.toggle("hidden", id !== "app"); $("#meChip").classList.toggle("hidden", id !== "app"); $("#menuWrap").classList.toggle("hidden", id !== "app"); }
+  function show(id) {
+    document.body.classList.toggle("sem-topo", id === "welcome" && !profile);
+    ["welcome", "app"].forEach(x => $("#" + x).classList.toggle("hidden", x !== id));
+    const dentro = !!profile; document.body.classList.toggle("dentro", dentro);
+    $("#tabs").classList.toggle("hidden", !dentro); $("#menuWrap").classList.toggle("hidden", !dentro); $("#meChip").classList.toggle("hidden", !dentro);
+    $("#emailForm").classList.toggle("hidden", dentro); $("#logadoBox").classList.toggle("hidden", !dentro);
+    if (dentro) $("#logadoNome").textContent = profile.full_name;
+    if (id === "welcome") $$("#tabs button").forEach(b => b.dataset.v === "inicio" ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  }
   function go(v) {
+    if (v === "inicio") { $("#admin").classList.add("hidden"); show("welcome"); window.scrollTo({ top: 0 }); return; }
+    if ($("#app").classList.contains("hidden")) show("app");
+    $("#admin").classList.toggle("hidden", v !== "rh");
     ["desafios", "ranking", "fotos"].forEach(x => $("#v-" + x).classList.toggle("hidden", x !== v));
     $$("#tabs button").forEach(b => b.dataset.v === v ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
     window.scrollTo({ top: 0 });
@@ -50,11 +61,13 @@
     catch (er) { msg.textContent = er.message; }
     finally { $("#sendCodeBtn").disabled = false; $("#sendCodeBtn").textContent = "ENTRAR"; }
   };
-  $("#changeUser").onclick = async () => { await API.signOut(); profile = null; done = new Set(); carSig = ""; posicionado = false; modo = null; $("#admin").classList.add("hidden"); show("welcome"); window.scrollTo({ top: 0 }); };
+  $("#changeUser").onclick = async () => { await API.signOut(); profile = null; $("#email").value = ""; done = new Set(); carSig = ""; posicionado = false; modo = null; $("#admin").classList.add("hidden"); show("welcome"); window.scrollTo({ top: 0 }); };
   $("#verRanking").onclick = () => go("ranking");
   $("#minhasFotos").onclick = () => { go("fotos"); setMural("minhas"); };
   $("#rulesBtn").onclick = () => $("#rulesDialog").showModal();
-  $("#adminBtn").onclick = () => { if (!ehRH(profile)) return; $("#admin").classList.remove("hidden"); loadAdmin(); setTimeout(() => $("#admin").scrollIntoView({ behavior: "smooth" }), 50); };
+  $("#adminBtn").onclick = () => { if (!ehRH(profile)) return; go("rh"); loadAdmin(); };
+  $("#fecharAdmin").onclick = () => go("desafios");
+  $("#continuarBtn").onclick = () => go("desafios");
 
   async function afterLogin() {
     profile = await API.profile();
@@ -344,6 +357,7 @@
   }
 
   async function init() {
+    if (API.demo && CFG.FIREBASE && CFG.FIREBASE.apiKey) { document.body.insertAdjacentHTML("afterbegin", `<div class="signal" style="margin:12px;position:relative;z-index:50"><b>SEM CONEXÃO COM O BANCO</b>Não foi possível carregar o Firebase. Recarregue a página; se continuar, avise o G&G.</div>`); }
     try { ev = await API.event(); $("#topN").textContent = (ev && ev.top) || 10; } catch (e) { console.error(e); }
     API.onAuth(s => { if (!s && profile) { profile = null; show("welcome"); } });
     if (await API.session()) { await afterLogin().catch(() => show("welcome")); } else { show("welcome"); }

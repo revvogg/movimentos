@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112..125,500..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=4" />
 </head>
 <body class="sem-topo">
   <div class="stage" aria-hidden="true"><i class="art-l"></i><i class="art-r"></i></div>
@@ -63,7 +63,7 @@
           <p class="kicker amarelo">COMO FUNCIONA</p>
           <h2 class="how-title">Tire a foto. Marque a galera. Suba no ranking.</h2>
           <ol class="how">
-            <li><span class="ic">01</span><div><b>Home office</b><span>Valem antes do evento: foto ou print do Cafezinho, Clube do Livro, daily, CIPA, Revvo Saúde…</span></div></li>
+            <li><span class="ic">01</span><div><b>Home office</b><span>Valem antes do evento: Natal Solidário, parceiro de home office, momento de leitura, daily, Revvo Saúde…</span></div></li>
             <li><span class="ic">02</span><div><b>No evento</b><span>15 dinâmicas liberadas no evento da sua cidade (RJ 08/12 · SP 10/12). Deslize os cards e faça na ordem que quiser.</span></div></li>
             <li><span class="ic">03</span><div><b>Marque a galera</b><span>Quem está na foto também pontua. Cada pessoa pontua 1 vez por dinâmica.</span></div></li>
             <li><span class="ic">04</span><div><b>Relâmpago</b><span>Card <b class="stop">laranja</b> no evento? Corra: vale só por alguns minutos.</span></div></li>
@@ -78,6 +78,10 @@
             <button class="btn btn-go" type="submit" id="sendCodeBtn">ENTRAR</button>
             <p id="emailMessage" class="msg-stop" role="alert"></p>
           </form>
+          <div class="logado hidden" id="logadoBox">
+            <p>Você já entrou como <b id="logadoNome"></b>.</p>
+            <button class="btn btn-go" type="button" id="continuarBtn">IR PARA AS DINÂMICAS</button>
+          </div>
         </div>
       </div>
     </section>
@@ -128,6 +132,7 @@
 
       <!-- Área do RH -->
       <section id="admin" class="admin hidden">
+        <div class="admin-head"><h2>Área do RH</h2><button class="btn btn-line btn-small" type="button" id="fecharAdmin">FECHAR</button></div>
         <h3 class="list-title">Configurações</h3>
         <div id="adminSettings" class="admin-box"></div>
         <h3 class="list-title">Desafio Relâmpago</h3>
@@ -153,6 +158,7 @@
   </main>
 
   <nav class="tabs hidden" id="tabs" aria-label="Seções">
+    <button data-v="inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg>Início</button>
     <button data-v="desafios" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="13" height="17" rx="3"/><path d="M8 21h9a3 3 0 0 0 3-3V7"/></svg>Dinâmicas</button>
     <button data-v="ranking"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11h4v9M10 20V5h4v15M16 20v-6h4v6"/></svg>Ranking</button>
     <button data-v="fotos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/></svg>Mural</button>
@@ -168,7 +174,7 @@
     <p class="kicker amarelo">COMO FUNCIONA</p>
     <h3>Bora se movimentar?</h3>
     <div class="rules-grid">
-      <section><span class="ic">01</span><h4>Home office</h4><p>Valem antes do evento: foto ou print do Cafezinho, Clube do Livro, daily, CIPA, Revvo Saúde…</p></section>
+      <section><span class="ic">01</span><h4>Home office</h4><p>Valem antes do evento: Natal Solidário, parceiro de home office, momento de leitura, daily, Revvo Saúde…</p></section>
       <section><span class="ic">02</span><h4>No evento</h4><p>15 dinâmicas liberadas no evento da sua cidade (RJ 08/12 · SP 10/12). Faça na ordem que quiser.</p></section>
       <section><span class="ic">03</span><h4>Marque a galera</h4><p>Quem está na foto também pontua. Cada pessoa pontua 1 vez por dinâmica.</p></section>
       <section><span class="ic">04</span><h4>Relâmpago</h4><p>Card <b class="stop">laranja</b> no evento? Corra: vale só por alguns minutos.</p></section>
@@ -186,11 +192,12 @@
   <div id="done" class="done-overlay hidden" role="dialog" aria-live="assertive"></div>
   <div id="toast" class="toast" role="status"></div>
 
-  <script src="./vendor/firebase-app-compat.js"></script>
-  <script src="./vendor/firebase-auth-compat.js"></script>
-  <script src="./vendor/firebase-firestore-compat.js"></script>
-  <script src="./config.js"></script>
-  <script src="./api.js"></script>
-  <script src="./app.js"></script>
+  <script src="./vendor/firebase-app-compat.js?v=4"></script>
+  <script src="./vendor/firebase-auth-compat.js?v=4"></script>
+  <script src="./vendor/firebase-firestore-compat.js?v=4"></script>
+  <script>if (!window.firebase) ["app", "auth", "firestore"].forEach(n => document.write('<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-' + n + '-compat.js"><\/script>'));</script>
+  <script src="./config.js?v=4"></script>
+  <script src="./api.js?v=4"></script>
+  <script src="./app.js?v=4"></script>
 </body>
 </html>
