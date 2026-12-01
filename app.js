@@ -51,14 +51,16 @@
     finally { $("#sendCodeBtn").disabled = false; $("#sendCodeBtn").textContent = "ENTRAR"; }
   };
   $("#changeUser").onclick = async () => { await API.signOut(); profile = null; done = new Set(); carSig = ""; posicionado = false; modo = null; $("#admin").classList.add("hidden"); show("welcome"); window.scrollTo({ top: 0 }); };
-  $("#rulesBtn").onclick = $("#rulesBtn2").onclick = () => $("#rulesDialog").showModal();
+  $("#verRanking").onclick = () => go("ranking");
+  $("#minhasFotos").onclick = () => { go("fotos"); setMural("minhas"); };
+  $("#rulesBtn").onclick = () => $("#rulesDialog").showModal();
   $("#adminBtn").onclick = () => { if (!ehRH(profile)) return; $("#admin").classList.remove("hidden"); loadAdmin(); setTimeout(() => $("#admin").scrollIntoView({ behavior: "smooth" }), 50); };
 
   async function afterLogin() {
     profile = await API.profile();
     if (!profile) { await API.signOut(); show("welcome"); $("#emailMessage").textContent = "Não foi possível entrar com esse e-mail. Fale com o G&G."; return; }
     $("#adminBtn").hidden = !ehRH(profile); if (!ehRH(profile)) $("#admin").classList.add("hidden");
-    $("#menuIni").textContent = (iniciais(profile.full_name) || "··").toUpperCase(); $("#menuWho").innerHTML = `<b>${esc(profile.full_name)}</b>${esc(profile.id)}@${esc(CFG.DOMINIO_EMAIL || "revvo.com.br")}`;
+    $("#menuIni").textContent = (iniciais(profile.full_name) || "··").toUpperCase(); $("#menuNome").textContent = String(profile.full_name || "").split(/\s+/)[0] || "Você"; $("#menuWho").innerHTML = `<b>${esc(profile.full_name)}</b>${esc(profile.id)}@${esc(CFG.DOMINIO_EMAIL || "revvo.com.br")}`;
     show("app"); go("desafios");
     roster = await API.roster().catch(() => []);
     await refresh();
@@ -90,14 +92,14 @@
     car.innerHTML = itens.map(c => {
       const rel = c.kind === "relampago", home = c.kind === "esquenta", feito = done.has(c.id);
       return `<article class="card ${feito ? "feito" : ""} ${rel ? "rel-card" : ""} ${home ? "esq" : ""}" data-id="${c.id}">
-        <span class="tag">${rel ? "RELÂMPAGO · VALE AGORA" : home ? "HOME OFFICE" : "NA FESTA"}</span>
+        <span class="tag">${rel ? "RELÂMPAGO · VALE AGORA" : home ? "HOME OFFICE" : "NO EVENTO"}</span>
         <span class="selo">✓ FEITA</span>
         <div class="num">${rel ? "!" : pad(home ? c.id - 200 : c.id)}</div>
         <h3>${esc(rel ? "Desafio Relâmpago" : c.title)}</h3>
         <p class="tarefa">${esc(c.description)}</p>
         <div class="acoes">${podeEnviar(c)
           ? `<button class="btn btn-go" data-cam="${c.id}">${feito ? "ENVIAR OUTRA" : "TIRAR FOTO"}</button><button class="btn btn-line gal" data-gal="${c.id}" aria-label="${home ? "Escolher foto ou print" : "Escolher da galeria"}">${GAL}</button>`
-          : `<button class="btn btn-go" disabled style="grid-column:1/-1">${ev && ev.status === "antes" ? "ABRE NA FESTA" : "ENVIOS ENCERRADOS"}</button>`}</div>
+          : `<button class="btn btn-go" disabled style="grid-column:1/-1">${ev && ev.status === "antes" ? "ABRE NO EVENTO" : "ENVIOS ENCERRADOS"}</button>`}</div>
       </article>`;
     }).join("") || `<div class="empty" style="flex:1">Nenhuma dinâmica disponível agora.</div>`;
     car.scrollLeft = scroll;
@@ -144,8 +146,8 @@
     if (modo === "esquenta" || !ev || ev.status === "aberto") { b.classList.add("hidden"); return; }
     b.classList.remove("hidden");
     b.innerHTML = ev.status === "antes"
-      ? `<b>AS DINÂMICAS DA FESTA ABREM NO EVENTO</b>A partir das ${hora(ev.abre)} do dia ${dataBR(ev.starts_at)}, em ${esc(ev.cidade)}.${homes().length ? " Até lá, faça as de home office." : ""}`
-      : `<b>ENVIOS ENCERRADOS</b>A festa de ${esc(ev.cidade)} terminou. Confira o ranking e o mural.`;
+      ? `<b>AS DINÂMICAS DO EVENTO ABREM NO DIA</b>A partir das ${hora(ev.abre)} do dia ${dataBR(ev.starts_at)}, em ${esc(ev.cidade)}.${homes().length ? " Até lá, faça as de home office." : ""}`
+      : `<b>ENVIOS ENCERRADOS</b>O evento de ${esc(ev.cidade)} terminou. Confira o ranking e o mural.`;
   }
 
   /* ---------- foto e envio ---------- */
@@ -160,7 +162,7 @@
     const c = current, rel = c.kind === "relampago", home = c.kind === "esquenta";
     photoFile = file; tagged = new Set();
     $("#dialogContent").innerHTML = `
-      <p class="kicker ${rel ? "stop" : "amarelo"}">${rel ? "DESAFIO RELÂMPAGO" : home ? "HOME OFFICE · " + pad(c.id - 200) : "NA FESTA · " + pad(c.id)}</p>
+      <p class="kicker ${rel ? "stop" : "amarelo"}">${rel ? "DESAFIO RELÂMPAGO" : home ? "HOME OFFICE · " + pad(c.id - 200) : "NO EVENTO · " + pad(c.id)}</p>
       <h3>${esc(rel ? "Relâmpago" : c.title)}</h3>
       <img class="prev-photo" id="preview" alt="Sua foto">
       <button type="button" class="troca" id="trocaFoto">Trocar foto</button>
@@ -211,7 +213,7 @@
       <div class="box"><div class="ok">✓</div>
         <h2>${r.pontuou ? (home ? "Você está no movimento!" : "Dinâmica concluída!") : "Foto enviada!"}</h2>
         <p>${r.pontuou ? pos : "Você já tinha feito esta dinâmica: a foto vai para o mural."}${col}</p>
-        <div class="next">${faltam ? `<small>AINDA FALTAM</small><b>${faltam} dinâmica${faltam > 1 ? "s" : ""}${home ? " de home office" : " da festa"}</b>` : `<small>TUDO FEITO</small><b>${home ? "Agora é esperar a festa!" : "Você fez todas as dinâmicas!"}</b>`}</div>
+        <div class="next">${faltam ? `<small>AINDA FALTAM</small><b>${faltam} dinâmica${faltam > 1 ? "s" : ""}${home ? " de home office" : " do evento"}</b>` : `<small>TUDO FEITO</small><b>${home ? "Agora é esperar o evento!" : "Você fez todas as dinâmicas!"}</b>`}</div>
         <button class="btn btn-go" id="doneBtn">${faltam ? "PRÓXIMA DINÂMICA" : "VER RANKING"}</button></div>`;
     o.classList.remove("hidden"); $("#doneBtn").focus();
     $("#doneBtn").onclick = () => { o.classList.add("hidden"); if (faltam) { go("desafios"); irPara(proximoAFazer(current ? current.id : null)); } else go("ranking"); };
@@ -223,6 +225,7 @@
     const top = (ev && ev.top) || 10;
     const gi = profile ? board.findIndex(b => b.participant_id === profile.id) : -1, me = gi >= 0 ? board[gi] : null;
     $("#chipPos").textContent = me ? `${gi + 1}º` : "—";
+    $("#menuPos").textContent = me ? `${gi + 1}º no ranking` : "faça a 1ª dinâmica";
     const corte = board[top - 1];
     const hint = !me ? "Faça a primeira dinâmica para entrar no ranking." : gi < top ? `Você está no top ${top}. Continue se movimentando!` : `Faltam poucas dinâmicas para o top ${top}.${corte ? "" : ""}`;
     $("#rankMe").innerHTML = `<div><small>Sua posição</small><div class="big">${me ? gi + 1 + "º" : "—"}</div></div><div>${me && me.cidade ? `<span class="cid ${me.cidade}">${me.cidade}</span>` : ""}</div><div class="pts"><small>Pontos</small><div class="big">${me ? fmt(me.points) : 0}</div></div><span class="hint">${hint}</span>`;
@@ -235,24 +238,39 @@
     let html = resto.map(row).join("");
     if (me && !lista.slice(0, 50).includes(me) && (rkFiltro === "geral" || me.cidade === rkFiltro)) html += `<li class="cut">SUA POSIÇÃO</li>` + row(me);
     $("#rankingRows").innerHTML = html || (p3.length >= 3 ? "" : `<li class="empty" style="display:block">Ninguém pontuou ainda${rkFiltro !== "geral" ? " em " + rkFiltro : ""}.</li>`);
-    $("#rankingNote").textContent = `Ranking geral da Revvo: home office + festas de RJ e SP. Os ${top} primeiros ganham brinde. Empate: vence quem chegou primeiro à pontuação.`;
+    $("#rankingNote").textContent = `Ranking geral da Revvo: home office + eventos de RJ e SP. Os ${top} primeiros ganham brinde. Empate: vence quem chegou primeiro à pontuação.`;
   }
 
   /* ---------- mural ---------- */
-  $$("#muralChips button").forEach(b => b.onclick = () => { mural = b.dataset.mural; $$("#muralChips button").forEach(x => x.setAttribute("aria-selected", String(x === b))); feedSig = ""; renderFeed(); });
+  function setMural(m) { mural = m; $$("#muralChips button").forEach(x => x.setAttribute("aria-selected", String(x.dataset.mural === m))); feedSig = ""; renderFeed(); }
+  $$("#muralChips button").forEach(b => b.onclick = () => setMural(b.dataset.mural));
   let feedSig = "", feedVis = [];
+  const TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
+  const minha = f => profile && f.por === profile.id;
   const legenda = f => `<b>${f.kind === "relampago" ? "Relâmpago" : esc(f.title)}</b>${esc((f.names || []).slice(0, 4).join(", "))}${f.names && f.names.length > 4 ? ` +${f.names.length - 4}` : ""}${f.cidade ? ` · ${f.cidade}` : f.kind === "esquenta" ? " · Home office" : ""}`;
   function renderFeed() {
-    feedVis = feedAll.filter(f => mural === "todos" ? true : mural === "home" ? f.evento === "esquenta" : f.evento === mural);
+    feedVis = feedAll.filter(f => mural === "todos" ? true : mural === "minhas" ? minha(f) : mural === "home" ? f.evento === "esquenta" : f.evento === mural);
     const sig = mural + feedVis.map(f => f.submission_id).join("|"); if (sig === feedSig) return; feedSig = sig;
-    $("#feed").innerHTML = feedVis.length ? feedVis.map((f, i) => `<figure data-i="${i}"><img loading="lazy" src="${esc(f.thumb || f.url)}" alt="${esc(f.title)}"><figcaption>${legenda(f)}</figcaption></figure>`).join("")
-      : `<div class="empty">${mural === "home" ? "As fotos de home office aparecem aqui. Que tal ser a primeira?" : "As fotos aparecem aqui assim que forem enviadas."}</div>`;
+    $("#feed").innerHTML = feedVis.length ? feedVis.map((f, i) => `<figure data-i="${i}">${minha(f) ? `<button class="del" type="button" data-del="${esc(f.submission_id)}" aria-label="Apagar minha foto">${TRASH}</button>` : ""}<img loading="lazy" src="${esc(f.thumb || f.url)}" alt="${esc(f.title)}"><figcaption>${legenda(f)}</figcaption></figure>`).join("")
+      : `<div class="empty">${mural === "minhas" ? "Você ainda não enviou fotos. Bora para as dinâmicas!" : mural === "home" ? "As fotos de home office aparecem aqui. Que tal ser a primeira?" : "As fotos aparecem aqui assim que forem enviadas."}</div>`;
     $("#feed").querySelectorAll("figure").forEach(f => f.onclick = () => abrirFoto(+f.dataset.i));
+    $("#feed").querySelectorAll("[data-del]").forEach(b => b.onclick = ev => { ev.stopPropagation(); apagar(b.dataset.del); });
   }
   function abrirFoto(i) {
-    $("#lbTrack").innerHTML = feedVis.map(f => `<figure><img src="${esc(f.url)}" alt="${esc(f.title)}"><figcaption>${legenda(f)}</figcaption></figure>`).join("");
+    $("#lbTrack").innerHTML = feedVis.map(f => `<figure><img src="${esc(f.url)}" alt="${esc(f.title)}"><figcaption>${legenda(f)}${minha(f) ? `<button class="btn btn-small btn-line lb-del" type="button" data-del="${esc(f.submission_id)}">${TRASH} APAGAR MINHA FOTO</button>` : ""}</figcaption></figure>`).join("");
+    $("#lbTrack").querySelectorAll("[data-del]").forEach(b => b.onclick = () => apagar(b.dataset.del));
     $("#lightbox").showModal();
     requestAnimationFrame(() => { $("#lbTrack").scrollLeft = i * $("#lbTrack").clientWidth; });
+  }
+  async function apagar(id) {
+    const f = feedAll.find(x => x.submission_id === id);
+    const outros = f && f.names && f.names.length > 1 ? " Os pontos dela também saem do ranking de quem foi marcado." : "";
+    if (!confirm("Apagar esta foto? Ela sai do mural do app e do HUB." + outros + " Isso não pode ser desfeito.")) return;
+    try {
+      await API.apagarMinha(id);
+      if ($("#lightbox").open) $("#lightbox").close();
+      toast("Foto apagada."); feedSig = ""; await refresh();
+    } catch (er) { toast(er.message, true); }
   }
 
   /* ---------- área do RH ---------- */
@@ -265,7 +283,7 @@
     try {
       const s = await API.admin.settings();
       const linha = (k, t, d) => `<div class="al-row ${s[k] ? "on" : ""}"><span><b>${t}</b> · ${s[k] ? "ligado" : "desligado"}</span><button class="btn btn-small ${s[k] ? "btn-line" : "btn-go"}" data-set="${k}" data-v="${s[k] ? 0 : 1}">${s[k] ? "DESLIGAR" : "LIGAR"}</button><small class="note" style="grid-column:1/-1;margin:0">${d}</small></div>`;
-      $("#adminSettings").innerHTML = linha("modoTeste", "Modo teste", "Ligado: as dinâmicas da festa valem a qualquer hora, só para teste. <b>Desligue antes de 08/12.</b>")
+      $("#adminSettings").innerHTML = linha("modoTeste", "Modo teste", "Ligado: as dinâmicas do evento valem a qualquer hora, só para teste. <b>Desligue antes de 08/12.</b>")
         + linha("esquentaAberto", "Home office", "Ligado: as dinâmicas de home office aparecem e aceitam fotos.");
       $("#adminSettings").querySelectorAll("[data-set]").forEach(b => b.onclick = async () => { await API.admin.setSetting(b.dataset.set, b.dataset.v === "1"); toast("Configuração salva."); await refresh(); loadAdmin(); });
       const rel = await API.admin.lightningAll();

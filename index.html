@@ -20,11 +20,17 @@
       <img class="logo-movimentos" src="assets/logo-movimentos.png" alt="MOVIMENTOS 26/27">
     </div>
     <div class="top-right">
-      <button class="me-chip hidden" id="meChip" type="button" aria-label="Ver minha posição no ranking"><span id="chipPos">—</span><small>no ranking</small></button>
+      <button class="me-chip hidden" id="meChip" type="button" hidden><span id="chipPos">—</span></button>
       <div class="menu-wrap hidden" id="menuWrap">
-        <button class="menu-btn" id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Menu"><span id="menuIni">··</span></button>
+        <button class="user-pill" id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Abrir menu">
+          <span class="av" id="menuIni">··</span>
+          <span class="up-txt"><b id="menuNome">Você</b><small id="menuPos">— no ranking</small></span>
+          <svg class="up-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
         <div class="menu" id="menu" role="menu" hidden>
           <p class="menu-who" id="menuWho"></p>
+          <button role="menuitem" id="verRanking" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11h4v9M10 20V5h4v15M16 20v-6h4v6"/></svg>Meu ranking</button>
+          <button role="menuitem" id="minhasFotos" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg>Minhas fotos</button>
           <button role="menuitem" id="rulesBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01"/></svg>Como funciona</button>
           <button role="menuitem" id="adminBtn" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/></svg>Área do RH</button>
           <button role="menuitem" id="changeUser" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg>Sair</button>
@@ -55,15 +61,15 @@
 
         <div class="entrada">
           <p class="kicker amarelo">COMO FUNCIONA</p>
-          <h2 class="how-title">Uma noite (e uns dias antes) para colocar a Revvo em movimento.</h2>
+          <h2 class="how-title">Tire a foto. Marque a galera. Suba no ranking.</h2>
           <ol class="how">
-            <li><span class="ic">01</span><div><b>Já começa de casa</b><span>Antes da festa, as <strong>dinâmicas de home office</strong> já valem pontos: uma foto ou print do Cafezinho, do Clube do Livro, da sua daily, do seu cantinho de trabalho.</span></div></li>
-            <li><span class="ic">02</span><div><b>Na festa, é deslizar e clicar</b><span>No dia da festa da sua cidade, abrem <strong>15 dinâmicas</strong>. Deslize os cards, escolha qualquer uma, na ordem que quiser, e tire a foto ali mesmo.</span></div></li>
-            <li><span class="ic">03</span><div><b>Ninguém se move sozinho</b><span><strong>Marque quem está na foto</strong>: todo mundo marcado pontua junto. Quanto mais gente, áreas e criatividade, melhor.</span></div></li>
-            <li><span class="ic">04</span><div><b>Fique de olho no laranja</b><span>Durante a festa surgem <strong>Desafios Relâmpago</strong>, que valem só por alguns minutos.</span></div></li>
-            <li><span class="ic">05</span><div><b>Suba no ranking e ganhe brinde</b><span>Ranking geral da Revvo, com RJ e SP. As <strong id="topN">10</strong> pessoas que mais se movimentarem <strong>ganham brinde</strong>. E todas as fotos vão para o mural do app e do HUB.</span></div></li>
+            <li><span class="ic">01</span><div><b>Home office</b><span>Valem antes do evento: foto ou print do Cafezinho, Clube do Livro, daily, CIPA, Revvo Saúde…</span></div></li>
+            <li><span class="ic">02</span><div><b>No evento</b><span>15 dinâmicas liberadas no evento da sua cidade (RJ 08/12 · SP 10/12). Deslize os cards e faça na ordem que quiser.</span></div></li>
+            <li><span class="ic">03</span><div><b>Marque a galera</b><span>Quem está na foto também pontua. Cada pessoa pontua 1 vez por dinâmica.</span></div></li>
+            <li><span class="ic">04</span><div><b>Relâmpago</b><span>Card <b class="stop">laranja</b> no evento? Corra: vale só por alguns minutos.</span></div></li>
+            <li><span class="ic">05</span><div><b>Ranking e brinde</b><span>Ranking único da Revvo, com RJ e SP. Top <strong id="topN">10</strong> ganha brinde. Empate: quem chegou primeiro.</span></div></li>
+            <li><span class="ic">06</span><div><b>Mural</b><span>As fotos vão para o app e para o HUB. Enviou errado? Apague em Menu → Minhas fotos.</span></div></li>
           </ol>
-          <button class="link-btn mais-regras" id="rulesBtn2" type="button">Ver todas as regras</button>
 
           <form id="emailForm" class="form" novalidate>
             <label for="email" class="lbl">Seu e-mail da Revvo</label>
@@ -82,7 +88,7 @@
       <div class="view" id="v-desafios">
         <div class="seg" role="tablist" aria-label="Tipo de dinâmica">
           <button role="tab" data-modo="esquenta" id="segEsq">Home office</button>
-          <button role="tab" data-modo="festa" id="segFesta">Na festa</button>
+          <button role="tab" data-modo="festa" id="segFesta">No evento</button>
           <i class="seg-pill" aria-hidden="true"></i>
         </div>
         <div id="statusBanner" class="signal hidden" role="status"></div>
@@ -115,7 +121,7 @@
       <!-- Mural -->
       <div class="view hidden" id="v-fotos">
         <div class="chips" id="muralChips" role="tablist" aria-label="Filtrar mural">
-          <button data-mural="todos" aria-selected="true">Todas</button><button data-mural="home">Home office</button><button data-mural="rj">Festa RJ</button><button data-mural="sp">Festa SP</button>
+          <button data-mural="todos" aria-selected="true">Todas</button><button data-mural="home">Home office</button><button data-mural="rj">Evento RJ</button><button data-mural="sp">Evento SP</button><button data-mural="minhas">Minhas fotos</button>
         </div>
         <div id="feed" class="masonry"></div>
       </div>
@@ -128,7 +134,7 @@
         <div id="adminLightning" class="admin-box"></div>
         <h3 class="list-title">Fotos enviadas</h3>
         <div class="admin-actions">
-          <select id="adminEvent" class="admin-select" aria-label="Filtrar envios"><option value="todos">Todos</option><option value="home">Home office</option><option value="rj">Festa RJ</option><option value="sp">Festa SP</option><option value="teste">Teste</option></select>
+          <select id="adminEvent" class="admin-select" aria-label="Filtrar envios"><option value="todos">Todos</option><option value="home">Home office</option><option value="rj">Evento RJ</option><option value="sp">Evento SP</option><option value="teste">Teste</option></select>
           <button class="btn btn-line btn-small" id="adminReload" type="button">ATUALIZAR</button>
           <button class="btn btn-line btn-small" id="exportBtn" type="button">EXPORTAR CSV</button>
           <button class="btn btn-small btn-stop" id="limparBtn" type="button">LIMPAR ENVIOS DE TESTE</button>
@@ -161,16 +167,14 @@
     <form method="dialog"><button class="close" aria-label="Fechar">×</button></form>
     <p class="kicker amarelo">COMO FUNCIONA</p>
     <h3>Bora se movimentar?</h3>
-    <p class="rules-intro">O MOVIMENTOS é a dinâmica de fotos do nosso fim de ano. A ideia é simples: celebrar, em imagens, quem faz a Revvo se mover, de casa ou na festa, e juntar todo mundo num mesmo ranking.</p>
     <div class="rules-grid">
-      <section><span class="ic">01</span><h4>Dinâmicas home office</h4><p>Já valem antes da festa. Foto ou print do seu dia a dia: ação da CIPA, Cafezinho Virtual, Clube do Livro, autocuidado, daily, Revvo Saúde, seu cantinho de trabalho e até uma criação com a sua IA favorita.</p></section>
-      <section><span class="ic">02</span><h4>Dinâmicas da festa</h4><p>São 15, todas liberadas durante a festa da sua cidade (RJ 08/12 · SP 10/12). Faça na ordem que quiser: deslize os cards, toque em <b>Tirar foto</b> ou escolha da galeria.</p></section>
-      <section><span class="ic">03</span><h4>Marque a galera</h4><p>Quem aparece na foto também pontua: é só marcar o nome. Cada pessoa pontua uma vez por dinâmica. Se repetir, a foto vai para o mural, mas não soma de novo.</p></section>
-      <section><span class="ic">04</span><h4>Desafio Relâmpago</h4><p>Quando aparecer o card <b class="stop">laranja</b>, corra: ele vale por pouco tempo e some quando o G&amp;G encerrar.</p></section>
-      <section><span class="ic">05</span><h4>Ranking e brinde</h4><p>Um ranking geral da Revvo, somando home office e festa, com a marcação RJ e SP. As <b id="topN2">10</b> pessoas com mais pontos ganham brinde. Empate: vence quem chegou primeiro à pontuação.</p></section>
-      <section><span class="ic">06</span><h4>Mural</h4><p>Todas as fotos vão para o mural do app e para o mural da Revvo no HUB. Fotos fora da proposta da dinâmica podem ser retiradas pelo G&amp;G.</p></section>
+      <section><span class="ic">01</span><h4>Home office</h4><p>Valem antes do evento: foto ou print do Cafezinho, Clube do Livro, daily, CIPA, Revvo Saúde…</p></section>
+      <section><span class="ic">02</span><h4>No evento</h4><p>15 dinâmicas liberadas no evento da sua cidade (RJ 08/12 · SP 10/12). Faça na ordem que quiser.</p></section>
+      <section><span class="ic">03</span><h4>Marque a galera</h4><p>Quem está na foto também pontua. Cada pessoa pontua 1 vez por dinâmica.</p></section>
+      <section><span class="ic">04</span><h4>Relâmpago</h4><p>Card <b class="stop">laranja</b> no evento? Corra: vale só por alguns minutos.</p></section>
+      <section><span class="ic">05</span><h4>Ranking e brinde</h4><p>Ranking único da Revvo, com RJ e SP. Top <b id="topN2">10</b> ganha brinde. Empate: quem chegou primeiro.</p></section>
+      <section><span class="ic">06</span><h4>Mural</h4><p>As fotos vão para o app e para o HUB. Enviou errado? Apague em <b>Menu → Minhas fotos</b>.</p></section>
     </div>
-    <p class="rules-dica"><b>Dica:</b> as fotos mais criativas, com mais gente e de áreas diferentes, são as que mais movimentam o mural. Vale ousar!</p>
     <form method="dialog"><button class="btn btn-go">BORA!</button></form>
   </dialog>
 

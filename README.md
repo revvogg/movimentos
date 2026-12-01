@@ -88,7 +88,7 @@ Os arquivos antigos do Supabase (`vendor/supabase-2.45.4.js`, `vendor/591.supaba
 
 ### 5. Tornar você "RH" e configurar
 1. Abra o app e entre com o seu e-mail @revvo.com.br.
-2. No Firebase: **Firestore Database → Dados → pessoas →** o documento com o seu nome (ex.: `ana.souza`) → campo **admin** → mude para **true**.
+2. Juliana (`juliana.rezende`) e Marta (`marta.furtado`) já entram como RH automaticamente. Para incluir outra pessoa: Firebase → **Firestore Database → Dados → pessoas →** documento da pessoa → **admin = true**, e o e-mail dela em `RH_EMAILS` no `config.js`.
 3. Recarregue o app. Aparece **Área do RH** no rodapé. Ao abrir, o app cria a configuração (datas, horários e regras).
 4. Na Área do RH:
    - **Modo teste**: ligado, os envios valem a qualquer hora num ranking de teste. **Desligue antes de 08/12.**

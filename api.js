@@ -56,7 +56,7 @@
     [205, "Daily em movimento", "Print da sua daily com o time (com todo mundo de acordo)."],
     [206, "Revvo Saúde em ação", "Foto da sua atividade física da semana."],
     [207, "Meu cantinho Revvo", "Mostre o cantinho de onde você trabalha."],
-    [208, "Contagem regressiva", "Uma foto mostrando como você está se preparando para a festa."],
+    [208, "Contagem regressiva", "Uma foto mostrando como você está se preparando para o evento."],
     [209, "Eu faço parte do movimento", "Peça para a sua IA favorita criar uma frase ou imagem que mostre que você faz parte do MOVIMENTO e poste a foto ou o print."]
   ].map(([id, title, description]) => ({ id, title, category: "HOME OFFICE", points: 0.5, description, kind: "esquenta", active: true }));
   const REL_PTS = 1.5;
@@ -167,7 +167,7 @@
       if (meuPid) ouvir();
       return meuPid ? { user: { id: u.uid } } : null;
     }
-    const mural = s => { const d = dinamica(s.desafio) || {}; return { submission_id: s.id, photo_path: s.fotoId, url: fotoUrl(s.fotoId), thumb: fotoUrl(s.fotoId, 600), challenge_id: s.desafio, title: d.title || "", kind: d.kind || "", evento: s.evento, cidade: CIDADE[s.evento] || "", names: s.nomes || [s.por].concat((s.marcados || []).filter(x => x !== s.por)).map(p => primeiro(nome(p))), created_at: iso(s.criadoEm) }; };
+    const mural = s => { const d = dinamica(s.desafio) || {}; return { submission_id: s.id, por: s.por, photo_path: s.fotoId, url: fotoUrl(s.fotoId), thumb: fotoUrl(s.fotoId, 600), challenge_id: s.desafio, title: d.title || "", kind: d.kind || "", evento: s.evento, cidade: CIDADE[s.evento] || "", names: s.nomes || [s.por].concat((s.marcados || []).filter(x => x !== s.por)).map(p => primeiro(nome(p))), created_at: iso(s.criadoEm) }; };
 
     const api = {
       demo: false,
@@ -185,7 +185,7 @@
           const uid = auth.currentUser.uid;
           const p = await db.doc("pessoas/" + pid).get();
           const b = db.batch();
-          if (!p.exists) b.set(db.doc("pessoas/" + pid), { nome: nomeDoEmail(e), area: "", admin: false, criadoEm: FV.serverTimestamp() });
+          if (!p.exists) b.set(db.doc("pessoas/" + pid), { nome: nomeDoEmail(e), area: "", admin: (CFG.RH_EMAILS || []).map(norm).includes(e), criadoEm: FV.serverTimestamp() });
           b.set(db.doc("sessoes/" + uid), { pessoa: pid, em: FV.serverTimestamp() });
           await b.commit();
           meuPid = pid; ouvir();
@@ -214,8 +214,8 @@
         if (!(await sessao())) throw new Error("Sua sessão expirou. Entre de novo.");
         const c = C(), d = dinamica(cid); if (!d || (d.kind !== "cartao" && !d.active)) throw new Error("Esta dinâmica não está disponível agora.");
         const ev = d.kind === "esquenta" ? { id: "esquenta", status: "aberto", max_marcados: c.maxMarcados } : eventoAtual(c);
-        if (ev.status === "antes") throw new Error("As dinâmicas da festa abrem no horário do evento. Enquanto isso, faça as de home office!");
-        if (ev.status !== "aberto") throw new Error("Os envios da festa foram encerrados. Obrigado por participar!");
+        if (ev.status === "antes") throw new Error("As dinâmicas do evento abrem só no dia e horário do evento. Enquanto isso, faça as de home office!");
+        if (ev.status !== "aberto") throw new Error("Os envios do evento foram encerrados. Obrigado por participar!");
         const todos = [...new Set([meuPid, ...ids])];
         if (todos.length > ev.max_marcados + 1) throw new Error(`Marque no máximo ${ev.max_marcados} colegas por foto.`);
         if (!CFG.DRIVE_UPLOAD_URL) throw new Error("O envio de fotos ainda não foi configurado (DRIVE_UPLOAD_URL no config.js).");
@@ -239,6 +239,17 @@
         } catch (er) { throw fbErr(er); }
         const l = calcRanking(await lista(), c, nome), pos = l.findIndex(x => x.participant_id === meuPid);
         return { pontuou: !ja, colegas_pontuaram: novos - (ja ? 0 : 1), posicao: pos + 1, subiu: antesPos < 0 ? pos >= 0 : pos < antesPos };
+      },
+      /** Apaga uma foto que EU enviei: sai do mural e do ranking (de todos marcados nela) e vai para a lixeira do Drive. */
+      async apagarMinha(id) {
+        if (!(await sessao())) throw new Error("Sua sessão expirou. Entre de novo.");
+        const s = envios.get(id);
+        if (!s || s.por !== meuPid) throw new Error("Você só pode apagar fotos que você enviou.");
+        try { await db.doc("envios/" + id).delete(); } catch (e) { throw fbErr(e); }
+        envios.delete(id);
+        if (CFG.DRIVE_UPLOAD_URL && s.fotoId) {
+          try { const token = await auth.currentUser.getIdToken(); await fetch(CFG.DRIVE_UPLOAD_URL, { method: "POST", body: JSON.stringify({ acao: "apagar", token, id: s.fotoId }) }); } catch (e) { console.warn(e); }
+        }
       },
       admin: {
         async ensure() { if (cfgPronto) await cfgPronto; if (!cfgExiste) await db.doc("config/geral").set(DEFAULT_CFG); },
@@ -313,7 +324,7 @@
     const nome = pid => (ROSTER.find(r => r.id === pid) || {}).full_name || nomeDoEmail(pid);
     const dinamica = id => todasDinamicas(C()).find(d => d.id === id);
     const fakeEv = () => ({ id: "teste", cidade: "Teste", local: "Modo teste", status: "aberto", top: 10, max_marcados: 15 });
-    const mural = s => { const d = dinamica(s.desafio) || {}; return { submission_id: s.id, url: s.foto, thumb: s.foto, challenge_id: s.desafio, title: d.title || "", kind: d.kind, evento: s.evento, cidade: CIDADE[s.evento] || "", names: s.marcados.map(p => primeiro(nome(p))), created_at: s.criadoEm }; };
+    const mural = s => { const d = dinamica(s.desafio) || {}; return { submission_id: s.id, por: s.por, url: s.foto, thumb: s.foto, challenge_id: s.desafio, title: d.title || "", kind: d.kind, evento: s.evento, cidade: CIDADE[s.evento] || "", names: s.marcados.map(p => primeiro(nome(p))), created_at: s.criadoEm }; };
     const wait = ms => new Promise(r => setTimeout(r, ms));
     const api = {
       demo: true,
@@ -336,6 +347,7 @@
       async myChallenges() { return me ? [...new Set(st.subs.filter(s => s.valido && s.marcados.includes(me.id)).map(s => s.desafio))] : []; },
       async feed(escopo = "todos") { return filtraMural(st.subs.map(s => ({ ...s, fotoId: "" })), escopo).sort((a, b) => b.criadoEm.localeCompare(a.criadoEm)).map(mural); },
       url: () => null,
+      async apagarMinha(id) { const i = st.subs.findIndex(s => s.id === id && me && s.por === me.id); if (i < 0) throw new Error("Você só pode apagar fotos que você enviou."); st.subs.splice(i, 1); save(); },
       async assinarMural(cb) { const go = () => cb(filtraMural(st.subs.map(s => ({ ...s, fotoId: "" })), "todos").sort((a, b) => b.criadoEm.localeCompare(a.criadoEm)).slice(0, 80).map(mural)); go(); setInterval(() => { try { st = JSON.parse(localStorage.getItem(KEY)) || st; } catch (e) { } go(); }, 5000); },
       async submit(cid, ids, file) {
         await wait(600);

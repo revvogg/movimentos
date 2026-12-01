@@ -6,15 +6,15 @@
 window.MOVIMENTOS_CONFIG = {
   // 1) Firebase: Configurações do projeto → Seus apps → app da Web → "firebaseConfig"
   FIREBASE: {
-    apiKey: "",
-    authDomain: "",
-    projectId: "",
-    appId: ""
+    apiKey: "AIzaSyAmpoFFKlUFGYN3CrS31D-R7KjUAJqO7EA",
+    authDomain: "movimentos-2026.firebaseapp.com",
+    projectId: "movimentos-2026",
+    appId: "1:289317729002:web:2ab70bca6e7764d3d15d93"
   },
 
   // 2) Endereço do Apps Script que salva as fotos na pasta do Google Drive
   //    (termina em /exec). Veja o README, passo 3.
-  DRIVE_UPLOAD_URL: "",
+  DRIVE_UPLOAD_URL: "https://script.google.com/macros/s/AKfycbyztg3ihJ3AKDKJ3_csPkXs8Rq3oae-PoJbkb_4IoUq112IolxFuow1S4npD3WttMYlPw/exec",
 
   // 3) Quem vê a "Área do RH" (e-mails completos). No Firebase, essas pessoas
   //    também precisam estar com admin = true na coleção "pessoas" (README, passo 5).
