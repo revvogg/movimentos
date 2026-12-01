@@ -61,18 +61,20 @@
     <section class="palco" id="palco"><div class="vazio">As fotos dos desafios aparecem aqui.</div></section>
     <div class="rodape">
       <div class="qr" id="qr"></div>
-      <div><div class="k">15 desafios. <span>Suba no ranking.</span></div><p>Aponte a câmera do celular, entre com seu e-mail da Revvo<br>escolha um desafio, tire a foto e marque quem está nela.</p></div>
+      <div><div class="k">Entre no movimento. <span>Suba no ranking.</span></div><p>Aponte a câmera do celular, entre com seu e-mail da Revvo<br>deslize os cards, tire a foto e marque quem está nela.</p></div>
     </div>
   </div>
   <aside class="lado">
-    <div class="k" id="rkKicker">RANKING DA NOITE</div>
+    <div class="k" id="rkKicker">RANKING REVVO</div>
     <div class="rk" id="rk"></div>
   </aside>
 </div>
 <div class="login hidden" id="login"><div><p>Para abrir o telão, entre no app <b>neste mesmo navegador</b> com um e-mail @revvo.com.br (de preferência do RH).</p><p><a href="./">Abrir o app e entrar →</a></p></div></div>
 <button class="btn btn-line btn-small fs" onclick="document.documentElement.requestFullscreen && document.documentElement.requestFullscreen()">TELA CHEIA</button>
 
-<script src="./vendor/supabase-2.45.4.js"></script>
+<script src="./vendor/firebase-app-compat.js"></script>
+  <script src="./vendor/firebase-auth-compat.js"></script>
+  <script src="./vendor/firebase-firestore-compat.js"></script>
 <script src="./vendor/qrcode-generator.js"></script>
 <script src="./config.js"></script>
 <script src="./api.js"></script>
@@ -93,7 +95,7 @@
     idx %= fotos.length; const f = fotos[idx++]; const u = f.url || API.url(f.photo_path) || "";
     const s = document.createElement("figure"); s.className = "slide"; 
     s.innerHTML = `<div class="bg" style="background-image:url('${esc(u)}')"></div><div class="ft" style="background-image:url('${esc(u)}')"></div>
-      <figcaption><span class="n">${f.category === "RELÂMPAGO" ? "R" : f.category === "ESQUENTA" ? "" : pad(f.challenge_id)}</span><div><b>${esc(f.title)}</b><span>${esc((f.names || []).join(", "))}</span></div><span class="pts">${f.points ? `+${f.points} PT${f.points > 1 ? "S" : ""}` : "ESQUENTA"}</span></figcaption>`;
+      <figcaption><span class="n">${f.kind === "relampago" ? "!" : f.kind === "esquenta" ? "HO" : pad(f.challenge_id)}</span><div><b>${esc(f.kind === "relampago" ? "Relâmpago" : f.title)}</b><span>${esc((f.names || []).join(", "))}</span></div><span class="pts">${f.cidade || (f.kind === "esquenta" ? "HOME OFFICE" : "")}</span></figcaption>`;
     const p = $("#palco"); p.querySelectorAll(".vazio").forEach(v => v.remove()); p.appendChild(s);
     requestAnimationFrame(() => requestAnimationFrame(() => s.classList.add("on")));
     [...p.querySelectorAll(".slide")].slice(0, -1).forEach(v => { v.classList.remove("on"); setTimeout(() => v.remove(), 1100); });
@@ -107,15 +109,16 @@
       const d = ev.starts_at ? new Date(ev.starts_at).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" }) : "";
       $("#ev").innerHTML = `<b>${esc(ev.cidade)}</b>${teste ? "modo teste" : d + " · " + esc(ev.local || "")}`;
       $("#live").className = "live " + (ev.status === "aberto" ? "on" : "off"); $("#live").textContent = ev.status === "aberto" ? "AO VIVO" : ev.status === "antes" ? "EM BREVE" : "ENCERRADO";
-            $("#rkKicker").textContent = ev.status === "encerrado" ? "RESULTADO FINAL" : "RANKING DA NOITE";
-      const [b, f0] = await Promise.all([API.leaderboard(EV || ev.id), API.feed(EV || ev.id, 80)]);
-      // antes das primeiras fotos da festa, o telão mostra o mural do Esquenta
-      const f = f0.length ? f0 : await API.feed("esquenta", 80).catch(() => []);
+            $("#rkKicker").textContent = ev.status === "encerrado" ? "RESULTADO FINAL" : "RANKING REVVO";
+      const [b0, f0] = await Promise.all([API.leaderboard(), API.feed(EV || "todos", 80)]);
+      // telão de uma cidade: mostra a festa dela; se ainda não tem foto, mostra todas
+      const f = f0.length ? f0 : await API.feed("todos", 80).catch(() => []);
+      const b = b0;
       const top = ev.top || 10;
-      $("#rk").innerHTML = b.length ? b.slice(0, top).map((p, i) => `<div class="${prev[p.participant_id] !== undefined && prev[p.participant_id] !== p.points ? "novo" : ""}"><span class="p">${i + 1}º</span><span class="nm">${esc(short(p.name))}<small>${p.challenges} de 15 desafios</small></span><span class="pt">${p.points}</span></div>`).join("") : `<div style="grid-row:1/3"><span></span><span class="nm">Ninguém pontuou ainda.<small>Quem vai ser o primeiro movimento?</small></span></div>`;
+      $("#rk").innerHTML = b.length ? b.slice(0, top).map((p, i) => `<div class="${prev[p.participant_id] !== undefined && prev[p.participant_id] !== p.points ? "novo" : ""}"><span class="p">${i + 1}º</span><span class="nm">${esc(short(p.name))}<small>${p.cidade ? p.cidade + " · " : ""}${p.challenges} dinâmica${p.challenges > 1 ? "s" : ""}</small></span><span class="pt">${Number(p.points).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}</span></div>`).join("") : `<div style="grid-row:1/3"><span></span><span class="nm">Ninguém pontuou ainda.<small>Quem vai ser o primeiro movimento?</small></span></div>`;
       prev = {}; b.forEach(p => prev[p.participant_id] = p.points);
       const rel = chs.find(c => c.kind === "relampago"); let rb = $("#palco .rel");
-      if (rel && ev.status === "aberto") { if (!rb) { rb = document.createElement("div"); rb.className = "rel"; $("#palco").appendChild(rb); } rb.innerHTML = `<small>ATENÇÃO · DESAFIO RELÂMPAGO · VALE AGORA · +${rel.points} PTS</small><p>${esc(rel.description)}</p>`; }
+      if (rel && ev.status === "aberto") { if (!rb) { rb = document.createElement("div"); rb.className = "rel"; $("#palco").appendChild(rb); } rb.innerHTML = `<small>ATENÇÃO · DESAFIO RELÂMPAGO · VALE AGORA</small><p>${esc(rel.description)}</p>`; }
       else if (rb) rb.remove();
       const vazio = !fotos.length; fotos = f; const t = f[0] ? f[0].submission_id : "";
       if (t !== topo) { topo = t; idx = 0; } if (vazio) slide();

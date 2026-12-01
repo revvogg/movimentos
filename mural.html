@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mural MOVIMENTOS 2026 | Revvo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112..125,500..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./styles.css" />
+<style>
+  /* Mural público para o HUB (iframe). Parâmetros: ?filtro=home|rj|sp  ·  ?topo=0 (sem cabeçalho) */
+  body{padding:0 0 24px;min-height:auto}
+  .mural-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:18px clamp(14px,3vw,28px)}
+  .mural-top .brand{gap:14px}
+  .mural-top .logo-movimentos{height:36px}
+  .mural-top h1{font-size:clamp(16px,2.4vw,22px);font-weight:800}
+  .mural-top p{margin:2px 0 0;color:var(--muted);font-size:13px}
+  .mural-top .vivo{display:inline-flex;align-items:center;gap:8px;font:800 11px var(--display);font-stretch:125%;letter-spacing:.16em;color:var(--muted)}
+  .mural-top .vivo i{width:8px;height:8px;border-radius:50%;background:var(--go-2);box-shadow:0 0 0 0 rgba(0,186,255,.7);animation:vivo 1.6s infinite}
+  @keyframes vivo{70%{box-shadow:0 0 0 10px rgba(0,186,255,0)}100%{box-shadow:0 0 0 0 rgba(0,186,255,0)}}
+  .wrap{padding:0 clamp(14px,3vw,28px)}
+  .wrap .chips{margin-bottom:14px}
+  .masonry{columns:2 160px}
+  @media(min-width:700px){.masonry{columns:3 200px}}
+  @media(min-width:1100px){.masonry{columns:5 200px}}
+  .masonry figure.novo{animation:chega .9s cubic-bezier(.2,.8,.2,1)}
+  @keyframes chega{from{opacity:0;transform:scale(.9)}}
+  .stage::after{background:linear-gradient(180deg,rgba(5,7,13,.75),rgba(5,7,13,.9))}
+  .mais{display:block;margin:6px auto 0}
+</style>
+</head>
+<body>
+  <div class="stage" aria-hidden="true"><i class="art-l"></i><i class="art-r"></i></div>
+  <header class="mural-top" id="topo">
+    <div class="brand">
+      <img class="logo-revvo" src="assets/logo-revvo-branco.png" alt="Revvo">
+      <i></i>
+      <img class="logo-movimentos" src="assets/logo-movimentos.png" alt="MOVIMENTOS 26/27">
+      <div><h1>Mural de fotos</h1><p>O movimento de quem faz a Revvo, em tempo real.</p></div>
+    </div>
+    <span class="vivo"><i></i>AO VIVO</span>
+  </header>
+  <div class="wrap">
+    <div class="chips" id="chips" role="tablist" aria-label="Filtrar mural">
+      <button data-f="todos" aria-selected="true">Todas</button><button data-f="home">Home office</button><button data-f="rj">Festa RJ</button><button data-f="sp">Festa SP</button>
+    </div>
+    <div class="masonry" id="grid"><div class="empty">Carregando o mural…</div></div>
+    <button class="btn btn-line btn-small mais hidden" id="mais" type="button">VER MAIS FOTOS</button>
+  </div>
+  <dialog id="lightbox" class="lightbox" aria-label="Fotos do mural">
+    <form method="dialog"><button class="close" aria-label="Fechar">×</button></form>
+    <div class="lb-track" id="lbTrack"></div>
+  </dialog>
+
+  <script src="./vendor/firebase-app-compat.js"></script>
+  <script src="./vendor/firebase-auth-compat.js"></script>
+  <script src="./vendor/firebase-firestore-compat.js"></script>
+  <script src="./config.js"></script>
+  <script src="./api.js"></script>
+  <script>
+  (() => {
+    const $ = s => document.querySelector(s), API = window.MovApi, q = new URLSearchParams(location.search);
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    if (q.get("topo") === "0") $("#topo").classList.add("hidden");
+    let filtro = ["home", "rj", "sp"].includes(q.get("filtro")) ? q.get("filtro") : "todos", fotos = [], vistos = new Set(), primeira = true, limite = 40, vis = [];
+    document.querySelectorAll("#chips button").forEach(b => { b.setAttribute("aria-selected", String(b.dataset.f === filtro)); b.onclick = () => { filtro = b.dataset.f; limite = 40; document.querySelectorAll("#chips button").forEach(x => x.setAttribute("aria-selected", String(x === b))); render(); }; });
+    const legenda = f => `<b>${f.kind === "relampago" ? "Relâmpago" : esc(f.title)}</b>${esc((f.names || []).slice(0, 4).join(", "))}${f.names && f.names.length > 4 ? ` +${f.names.length - 4}` : ""}${f.cidade ? ` · ${f.cidade}` : f.kind === "esquenta" ? " · Home office" : ""}`;
+    function render() {
+      vis = fotos.filter(f => filtro === "todos" ? true : filtro === "home" ? f.evento === "esquenta" : f.evento === filtro);
+      const mostra = vis.slice(0, limite);
+      $("#grid").innerHTML = mostra.length ? mostra.map((f, i) => `<figure data-i="${i}" class="${!primeira && !vistos.has(f.submission_id) ? "novo" : ""}"><img loading="lazy" src="${esc(f.thumb || f.url)}" alt="${esc(f.title)}"><figcaption>${legenda(f)}</figcaption></figure>`).join("")
+        : `<div class="empty">As fotos aparecem aqui assim que forem enviadas pelo app.</div>`;
+      fotos.forEach(f => vistos.add(f.submission_id)); primeira = false;
+      $("#mais").classList.toggle("hidden", vis.length <= limite);
+      $("#grid").querySelectorAll("figure").forEach(fig => fig.onclick = () => abrir(+fig.dataset.i));
+    }
+    $("#mais").onclick = () => { limite += 40; render(); };
+    function abrir(i) {
+      $("#lbTrack").innerHTML = vis.slice(0, limite).map(f => `<figure><img src="${esc(f.url)}" alt="${esc(f.title)}"><figcaption>${legenda(f)}</figcaption></figure>`).join("");
+      $("#lightbox").showModal(); requestAnimationFrame(() => { $("#lbTrack").scrollLeft = i * $("#lbTrack").clientWidth; });
+    }
+    API.assinarMural(l => { fotos = l; render(); }, 120).catch(e => { console.error(e); $("#grid").innerHTML = `<div class="empty">Não foi possível carregar o mural agora.</div>`; });
+  })();
+  </script>
+</body>
+</html>

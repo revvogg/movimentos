@@ -1,3 +1,3 @@
-full_name,email,area,is_admin
-Ana Souza,ana.souza@revvo.com.br,Gente & Gestão,true
-Bruno Lima,bruno.lima@revvo.com.br,Tecnologia,false
+nome,email,area,rh
+Ana Souza,ana.souza@revvo.com.br,Gente & Gestão,sim
+Bruno Lima,bruno.lima@revvo.com.br,Tecnologia,

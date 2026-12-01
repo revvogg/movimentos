@@ -3,71 +3,100 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#06080e" />
+  <meta name="theme-color" content="#05070d" />
   <title>MOVIMENTOS 2026 | Revvo</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,600;0,800;1,800;1,900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112..125,500..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css" />
 </head>
-<body>
+<body class="sem-topo">
   <div class="stage" aria-hidden="true"><i class="art-l"></i><i class="art-r"></i></div>
 
   <header class="topbar">
-    <a class="brand" href="#" aria-label="Revvo · MOVIMENTOS 26/27">
+    <div class="brand" aria-label="Revvo · MOVIMENTOS 26/27">
       <img class="logo-revvo" src="assets/logo-revvo-branco.png" alt="Revvo">
       <i></i>
       <img class="logo-movimentos" src="assets/logo-movimentos.png" alt="MOVIMENTOS 26/27">
-    </a>
-    <div class="me-chip hidden" id="meChip"><b id="chipPts">0</b> PTS · <span id="chipPos">—</span></div>
+    </div>
+    <div class="top-right">
+      <button class="me-chip hidden" id="meChip" type="button" aria-label="Ver minha posição no ranking"><span id="chipPos">—</span><small>no ranking</small></button>
+      <div class="menu-wrap hidden" id="menuWrap">
+        <button class="menu-btn" id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Menu"><span id="menuIni">··</span></button>
+        <div class="menu" id="menu" role="menu" hidden>
+          <p class="menu-who" id="menuWho"></p>
+          <button role="menuitem" id="rulesBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01"/></svg>Como funciona</button>
+          <button role="menuitem" id="adminBtn" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/></svg>Área do RH</button>
+          <button role="menuitem" id="changeUser" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg>Sair</button>
+        </div>
+      </div>
+    </div>
   </header>
 
   <main>
-    <!-- 1. INTRODUÇÃO -->
+    <!-- 1. MANIFESTO + COMO FUNCIONA + ENTRADA -->
     <section id="welcome" class="screen intro">
-      <div class="hero-brand"><img class="hero-logo" src="assets/logo-movimentos.png" alt="MOVIMENTOS 26/27 · Revvo"><p class="slogan">O aprendizado nos transforma.<br>O movimento nos leva além.</p></div>
-      <h1>15 desafios.<br><span class="go-text">Uma noite em movimento.</span></h1>
-      <ol class="how">
-        <li><b>0</b><span>Antes da festa, entre no <strong>Esquenta</strong>: fotos e prints do dia a dia que não valem pontos, mas movimentam a galera.</span></li>
-        <li><b>1</b><span>Na festa, escolha <strong>qualquer desafio</strong> no carrossel, na ordem que quiser.</span></li>
-        <li><b>2</b><span><strong>Tire a foto</strong> ali mesmo e marque quem está nela: todos pontuam.</span></li>
-        <li><b>3</b><span>As <strong id="topN">10</strong> pessoas com mais pontos da noite <strong>ganham um brinde</strong>.</span></li>
-      </ol>
-      <button class="btn btn-go" id="startBtn">COMEÇAR</button>
-      <button class="link-btn" id="rankingTopBtn">Ver ranking da noite</button>
-    </section>
-
-    <!-- 2. ENTRADA -->
-    <section id="register" class="screen hidden">
-      <p class="kicker">ENTRAR</p>
-      <h2>Qual é o seu e&#8209;mail da Revvo?</h2>
-      <form id="emailForm" class="form" novalidate>
-        <label for="email" class="sr-only">E-mail corporativo</label>
-        <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="voce@revvo.com.br" required>
-        <label class="check"><input id="consent" type="checkbox"><span>Autorizo o uso das fotos que eu enviar na dinâmica interna da festa.</span></label>
-        <button class="btn btn-go" type="submit" id="sendCodeBtn">ENTRAR</button>
-        <p id="emailMessage" class="msg-stop" role="alert"></p>
-      </form>
-    </section>
-
-    <!-- 3. APP -->
-    <section id="app" class="hidden">
-      <div id="statusBanner" class="signal signal-stop hidden" role="status"></div>
-
-      <!-- Desafios -->
-      <div class="view" id="v-desafios">
-        <div id="lightning"></div>
-        <div class="seg" role="tablist" aria-label="Tipo de desafio">
-          <button role="tab" data-modo="esquenta" id="segEsq"><b>Esquenta</b><small>antes da festa · sem pontos</small></button>
-          <button role="tab" data-modo="festa" id="segFesta"><b>Na festa</b><small>vale pontos</small></button>
+      <div class="intro-grid">
+        <div class="manifesto">
+          <div class="hero-brand">
+            <img class="logo-revvo-hero" src="assets/logo-revvo-branco.png" alt="Revvo">
+            <img class="hero-logo" src="assets/logo-movimentos.png" alt="MOVIMENTOS 26/27 · Revvo">
+          </div>
+          <p class="kicker amarelo">MANIFESTO</p>
+          <h1 class="mf">
+            <span>A gente não para.</span>
+            <span class="mf-sub">Aprende no caminho, troca ideia no Cafezinho, ajusta na daily e comemora cada entrega.</span>
+            <span>Em 2026, cada pessoa colocou a Revvo <em>em movimento</em>.</span>
+            <span class="mf-sub">De casa, de longe, de perto. Sempre juntos.</span>
+            <span>Agora é hora de transformar esse movimento em <em>encontro</em>.</span>
+          </h1>
+          <p class="slogan">O aprendizado nos transforma.<br><b>O movimento nos leva além.</b></p>
         </div>
+
+        <div class="entrada">
+          <p class="kicker amarelo">COMO FUNCIONA</p>
+          <h2 class="how-title">Uma noite (e uns dias antes) para colocar a Revvo em movimento.</h2>
+          <ol class="how">
+            <li><span class="ic">01</span><div><b>Já começa de casa</b><span>Antes da festa, as <strong>dinâmicas de home office</strong> já valem pontos: uma foto ou print do Cafezinho, do Clube do Livro, da sua daily, do seu cantinho de trabalho.</span></div></li>
+            <li><span class="ic">02</span><div><b>Na festa, é deslizar e clicar</b><span>No dia da festa da sua cidade, abrem <strong>15 dinâmicas</strong>. Deslize os cards, escolha qualquer uma, na ordem que quiser, e tire a foto ali mesmo.</span></div></li>
+            <li><span class="ic">03</span><div><b>Ninguém se move sozinho</b><span><strong>Marque quem está na foto</strong>: todo mundo marcado pontua junto. Quanto mais gente, áreas e criatividade, melhor.</span></div></li>
+            <li><span class="ic">04</span><div><b>Fique de olho no laranja</b><span>Durante a festa surgem <strong>Desafios Relâmpago</strong>, que valem só por alguns minutos.</span></div></li>
+            <li><span class="ic">05</span><div><b>Suba no ranking e ganhe brinde</b><span>Ranking geral da Revvo, com RJ e SP. As <strong id="topN">10</strong> pessoas que mais se movimentarem <strong>ganham brinde</strong>. E todas as fotos vão para o mural do app e do HUB.</span></div></li>
+          </ol>
+          <button class="link-btn mais-regras" id="rulesBtn2" type="button">Ver todas as regras</button>
+
+          <form id="emailForm" class="form" novalidate>
+            <label for="email" class="lbl">Seu e-mail da Revvo</label>
+            <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="voce@revvo.com.br" required>
+            <label class="check"><input id="consent" type="checkbox"><span>Estou de acordo com o uso das fotos que eu enviar na dinâmica MOVIMENTOS, no app e no mural de fotos da Revvo no HUB.</span></label>
+            <button class="btn btn-go" type="submit" id="sendCodeBtn">ENTRAR</button>
+            <p id="emailMessage" class="msg-stop" role="alert"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. APP -->
+    <section id="app" class="hidden">
+      <!-- Dinâmicas -->
+      <div class="view" id="v-desafios">
+        <div class="seg" role="tablist" aria-label="Tipo de dinâmica">
+          <button role="tab" data-modo="esquenta" id="segEsq">Home office</button>
+          <button role="tab" data-modo="festa" id="segFesta">Na festa</button>
+          <i class="seg-pill" aria-hidden="true"></i>
+        </div>
+        <div id="statusBanner" class="signal hidden" role="status"></div>
         <div class="progress">
-          <div class="progress-top"><span id="progressText">0 de 15 desafios</span><span><b id="myPoints">0</b> pts</span></div>
+          <span id="progressText">0 de 15 feitas</span>
           <div class="bar"><i id="progressBar"></i></div>
         </div>
-        <div class="carousel-head"><span class="kicker" id="carCount">DESAFIO 1 DE 15</span><div class="arrows"><button class="arrow" id="prevCard" aria-label="Desafio anterior">←</button><button class="arrow" id="nextCard" aria-label="Próximo desafio">→</button></div></div>
-        <div class="carousel" id="carousel" aria-label="Desafios"></div>
+        <div class="deck-wrap">
+          <div class="deck" id="carousel" aria-label="Dinâmicas — deslize para o lado"></div>
+          <button class="deck-arrow prev" id="prevCard" type="button" aria-label="Dinâmica anterior">‹</button>
+          <button class="deck-arrow next" id="nextCard" type="button" aria-label="Próxima dinâmica">›</button>
+        </div>
         <div class="dots" id="dots" aria-hidden="true"></div>
+        <p class="swipe-hint" id="swipeHint" aria-hidden="true"><span>←</span> deslize para ver outras dinâmicas <span>→</span></p>
         <input type="file" id="camInput" accept="image/*" capture="environment" hidden>
         <input type="file" id="galInput" accept="image/*" hidden>
       </div>
@@ -75,45 +104,51 @@
       <!-- Ranking -->
       <div class="view hidden" id="v-ranking">
         <div class="rank-me" id="rankMe"></div>
+        <div class="chips" id="rankChips" role="tablist" aria-label="Filtrar ranking">
+          <button data-rk="geral" aria-selected="true">Geral</button><button data-rk="RJ">RJ</button><button data-rk="SP">SP</button>
+        </div>
+        <div class="podio" id="podio"></div>
         <ol class="rank-list" id="rankingRows"></ol>
         <p class="note" id="rankingNote"></p>
       </div>
 
-      <!-- Fotos -->
+      <!-- Mural -->
       <div class="view hidden" id="v-fotos">
-        <div class="seg seg-sm" role="tablist" aria-label="Mural">
-          <button role="tab" data-mural="festa" id="muralFesta" aria-selected="true"><b>Festa</b></button>
-          <button role="tab" data-mural="esquenta" id="muralEsq"><b>Esquenta</b></button>
+        <div class="chips" id="muralChips" role="tablist" aria-label="Filtrar mural">
+          <button data-mural="todos" aria-selected="true">Todas</button><button data-mural="home">Home office</button><button data-mural="rj">Festa RJ</button><button data-mural="sp">Festa SP</button>
         </div>
-        <div id="feed" class="feed"></div>
-      </div>
-
-      <div class="foot-links">
-        <button class="link-btn" id="rulesBtn">Como funciona</button>
-        <button class="link-btn" id="adminBtn" hidden>Área do RH</button>
-        <button class="link-btn" id="changeUser">Sair</button>
+        <div id="feed" class="masonry"></div>
       </div>
 
       <!-- Área do RH -->
       <section id="admin" class="admin hidden">
+        <h3 class="list-title">Configurações</h3>
+        <div id="adminSettings" class="admin-box"></div>
         <h3 class="list-title">Desafio Relâmpago</h3>
-        <div id="adminLightning" class="admin-lightning"></div>
+        <div id="adminLightning" class="admin-box"></div>
         <h3 class="list-title">Fotos enviadas</h3>
         <div class="admin-actions">
-          <select id="adminEvent" class="admin-select" aria-label="Evento"><option value="">Evento atual</option><option value="rj">Rio de Janeiro</option><option value="sp">São Paulo</option><option value="teste">Teste</option><option value="esquenta">Esquenta</option></select>
-          <button class="btn btn-line btn-small" id="adminReload">ATUALIZAR</button>
-          <button class="btn btn-line btn-small" id="exportBtn">EXPORTAR CSV</button>
+          <select id="adminEvent" class="admin-select" aria-label="Filtrar envios"><option value="todos">Todos</option><option value="home">Home office</option><option value="rj">Festa RJ</option><option value="sp">Festa SP</option><option value="teste">Teste</option></select>
+          <button class="btn btn-line btn-small" id="adminReload" type="button">ATUALIZAR</button>
+          <button class="btn btn-line btn-small" id="exportBtn" type="button">EXPORTAR CSV</button>
         </div>
         <p id="adminMessage" class="note"></p>
         <div id="adminList" class="admin-list"></div>
+        <h3 class="list-title">Lista de colaboradores</h3>
+        <p class="note">Opcional. Importe um CSV com as colunas <b>nome,email,area,rh</b> (rh = sim para quem cuida desta área). Quem não estiver na lista entra mesmo assim com o e-mail @revvo.com.br.</p>
+        <div class="admin-actions"><label class="btn btn-line btn-small" for="csvInput">IMPORTAR CSV</label><input type="file" id="csvInput" accept=".csv,text/csv" hidden></div>
+        <p id="importMessage" class="note"></p>
+        <h3 class="list-title">Mural no HUB</h3>
+        <p class="note">Cole este código no HUB (bloco de incorporar / iframe):</p>
+        <textarea id="embedCode" class="embed-code" rows="3" readonly></textarea>
       </section>
     </section>
   </main>
 
   <nav class="tabs hidden" id="tabs" aria-label="Seções">
-    <button data-v="desafios" aria-current="page">Desafios</button>
-    <button data-v="ranking">Ranking</button>
-    <button data-v="fotos">Fotos</button>
+    <button data-v="desafios" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="13" height="17" rx="3"/><path d="M8 21h9a3 3 0 0 0 3-3V7"/></svg>Dinâmicas</button>
+    <button data-v="ranking"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11h4v9M10 20V5h4v15M16 20v-6h4v6"/></svg>Ranking</button>
+    <button data-v="fotos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/></svg>Mural</button>
   </nav>
 
   <dialog id="challengeDialog" class="sheet">
@@ -123,23 +158,32 @@
 
   <dialog id="rulesDialog" class="sheet">
     <form method="dialog"><button class="close" aria-label="Fechar">×</button></form>
-    <p class="kicker">COMO FUNCIONA</p>
-    <ul class="rules">
-      <li><b class="go">Esquenta</b>: antes da festa, desafios do dia a dia (CIPA, Cafezinho, Clube do Livro, autocuidado, daily...). Vale foto ou print de tela. Não vale pontos: as fotos vão para o mural.</li>
-      <li><b class="go">Na festa</b>: 15 desafios, todos liberados. Faça na ordem que quiser.</li>
-      <li>Os primeiros valem 1 ponto, os do meio 2 e os últimos 3.</li>
-      <li>Marque quem aparece na foto: quem ainda não tinha feito aquele desafio também pontua.</li>
-      <li>Quando aparecer o aviso laranja de <b>Desafio Relâmpago</b>, ele vale pontos extras por pouco tempo.</li>
-      <li>Os envios valem só durante a festa da sua cidade. Cada cidade tem o seu ranking.</li>
-      <li>Top 10 da noite ganha brinde. Empate: vence quem chegou primeiro à pontuação.</li>
-      <li>Fotos fora do desafio podem ser invalidadas pelo RH.</li>
-    </ul>
+    <p class="kicker amarelo">COMO FUNCIONA</p>
+    <h3>Bora se movimentar?</h3>
+    <p class="rules-intro">O MOVIMENTOS é a dinâmica de fotos do nosso fim de ano. A ideia é simples: celebrar, em imagens, quem faz a Revvo se mover, de casa ou na festa, e juntar todo mundo num mesmo ranking.</p>
+    <div class="rules-grid">
+      <section><span class="ic">01</span><h4>Dinâmicas home office</h4><p>Já valem antes da festa. Foto ou print do seu dia a dia: ação da CIPA, Cafezinho Virtual, Clube do Livro, autocuidado, daily, Revvo Saúde, seu cantinho de trabalho e até uma criação com a sua IA favorita.</p></section>
+      <section><span class="ic">02</span><h4>Dinâmicas da festa</h4><p>São 15, todas liberadas durante a festa da sua cidade (RJ 08/12 · SP 10/12). Faça na ordem que quiser: deslize os cards, toque em <b>Tirar foto</b> ou escolha da galeria.</p></section>
+      <section><span class="ic">03</span><h4>Marque a galera</h4><p>Quem aparece na foto também pontua: é só marcar o nome. Cada pessoa pontua uma vez por dinâmica. Se repetir, a foto vai para o mural, mas não soma de novo.</p></section>
+      <section><span class="ic">04</span><h4>Desafio Relâmpago</h4><p>Quando aparecer o card <b class="stop">laranja</b>, corra: ele vale por pouco tempo e some quando o G&amp;G encerrar.</p></section>
+      <section><span class="ic">05</span><h4>Ranking e brinde</h4><p>Um ranking geral da Revvo, somando home office e festa, com a marcação RJ e SP. As <b id="topN2">10</b> pessoas com mais pontos ganham brinde. Empate: vence quem chegou primeiro à pontuação.</p></section>
+      <section><span class="ic">06</span><h4>Mural</h4><p>Todas as fotos vão para o mural do app e para o mural da Revvo no HUB. Fotos fora da proposta da dinâmica podem ser retiradas pelo G&amp;G.</p></section>
+    </div>
+    <p class="rules-dica"><b>Dica:</b> as fotos mais criativas, com mais gente e de áreas diferentes, são as que mais movimentam o mural. Vale ousar!</p>
+    <form method="dialog"><button class="btn btn-go">BORA!</button></form>
+  </dialog>
+
+  <dialog id="lightbox" class="lightbox" aria-label="Fotos do mural">
+    <form method="dialog"><button class="close" aria-label="Fechar">×</button></form>
+    <div class="lb-track" id="lbTrack"></div>
   </dialog>
 
   <div id="done" class="done-overlay hidden" role="dialog" aria-live="assertive"></div>
   <div id="toast" class="toast" role="status"></div>
 
-  <script src="./vendor/supabase-2.45.4.js"></script>
+  <script src="./vendor/firebase-app-compat.js"></script>
+  <script src="./vendor/firebase-auth-compat.js"></script>
+  <script src="./vendor/firebase-firestore-compat.js"></script>
   <script src="./config.js"></script>
   <script src="./api.js"></script>
   <script src="./app.js"></script>

@@ -1,10 +1,8 @@
 (() => {
-  const $ = s => document.querySelector(s);
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const API = window.MovApi;
   const CFG = window.MOVIMENTOS_CONFIG || {};
-  const EV_PARAM = new URLSearchParams(location.search).get("evento") || null;
-  const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
-  let ev = null, challenges = [], profile = null, roster = [], board = [], done = new Set(), doneEsq = new Set(), feedData = [], feedEsq = [], current = null, busy = false, lastNext = null, modo = null, mural = "festa";
+  let ev = null, challenges = [], profile = null, roster = [], board = [], done = new Set(), feedAll = [], current = null, busy = false, modo = null, mural = "todos", rkFiltro = "geral";
 
   const pad = n => String(n).padStart(2, "0");
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -12,129 +10,142 @@
   const hora = d => new Date(d).toLocaleTimeString("pt-BR", { ...tz, hour: "2-digit", minute: "2-digit" });
   const dataBR = d => new Date(d).toLocaleDateString("pt-BR", { ...tz, day: "2-digit", month: "2-digit" });
   const shortName = n => { const p = String(n || "").trim().split(/\s+/); return p.length > 1 ? p[0] + " " + p[p.length - 1] : p[0]; };
+  const iniciais = n => { const p = String(n || "").trim().split(/\s+/); return ((p[0] || "")[0] || "") + ((p.length > 1 ? p[p.length - 1][0] : "") || ""); };
+  const fmt = n => Number(n || 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
   const fold = t => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const GAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>';
   const cards = () => challenges.filter(c => c.kind === "cartao").sort((a, b) => a.id - b.id);
-  const nextCard = () => cards().find(c => !done.has(c.id)) || null;
+  const homes = () => challenges.filter(c => c.kind === "esquenta").sort((a, b) => a.id - b.id);
   const aberto = () => !ev || ev.status === "aberto";
+  const vibrar = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { } };
   function toast(msg, stop) { const t = $("#toast"); t.textContent = msg; t.className = "toast show" + (stop ? " stop" : ""); clearTimeout(t._t); t._t = setTimeout(() => t.className = "toast", 3600); }
-  function show(id) { document.body.classList.toggle("sem-topo", id === "welcome"); ["welcome", "register", "app"].forEach(x => $("#" + x).classList.toggle("hidden", x !== id)); $("#tabs").classList.toggle("hidden", id !== "app"); $("#meChip").classList.toggle("hidden", id !== "app"); }
+  function show(id) { document.body.classList.toggle("sem-topo", id === "welcome"); ["welcome", "app"].forEach(x => $("#" + x).classList.toggle("hidden", x !== id)); $("#tabs").classList.toggle("hidden", id !== "app"); $("#meChip").classList.toggle("hidden", id !== "app"); $("#menuWrap").classList.toggle("hidden", id !== "app"); }
   function go(v) {
     ["desafios", "ranking", "fotos"].forEach(x => $("#v-" + x).classList.toggle("hidden", x !== v));
-    document.querySelectorAll("#tabs button").forEach(b => { if (b.dataset.v === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    $$("#tabs button").forEach(b => b.dataset.v === v ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
     window.scrollTo({ top: 0 });
+    if (v === "desafios") requestAnimationFrame(efeitoDeck);
   }
-  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => go(b.dataset.v));
+  $$("#tabs button").forEach(b => b.onclick = () => go(b.dataset.v));
+  $("#meChip").onclick = () => go("ranking");
+  // menu do topo (Como funciona · Área do RH · Sair)
+  const menu = $("#menu"), menuBtn = $("#menuBtn");
+  const fecharMenu = () => { menu.hidden = true; menuBtn.setAttribute("aria-expanded", "false"); };
+  menuBtn.onclick = e => { e.stopPropagation(); const abrir = menu.hidden; menu.hidden = !abrir; menuBtn.setAttribute("aria-expanded", String(abrir)); };
+  document.addEventListener("click", e => { if (!menu.hidden && !menu.contains(e.target)) fecharMenu(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") fecharMenu(); });
+  menu.querySelectorAll("button").forEach(b => b.addEventListener("click", fecharMenu));
+  const RH = (CFG.RH_EMAILS || []).map(x => String(x).trim().toLowerCase()).filter(Boolean);
+  const ehRH = p => !!p && RH.includes((p.id + "@" + (CFG.DOMINIO_EMAIL || "revvo.com.br")).toLowerCase()) && (API.demo || p.is_admin);
 
-  if (API.demo) { const b = document.createElement("div"); b.className = "demo-badge"; b.textContent = "DEMONSTRAÇÃO"; document.body.appendChild(b); }
-
-  /* ---------- entrada ---------- */
-  $("#startBtn").onclick = () => { if (profile) { show("app"); return; } show("register"); $("#email").focus(); };
-  $("#rankingTopBtn").onclick = () => { if (profile) { show("app"); go("ranking"); return; } show("register"); $("#emailMessage").textContent = "Entre com seu e-mail para ver o ranking."; };
+  /* ---------- entrada: e-mail + concordo + entrar ---------- */
   $("#emailForm").onsubmit = async e => {
     e.preventDefault();
-    const email = $("#email").value.trim().toLowerCase(), msg = $("#emailMessage");
-    const dom = CFG.DOMINIO_EMAIL;
+    const email = $("#email").value.trim().toLowerCase(), msg = $("#emailMessage"), dom = CFG.DOMINIO_EMAIL;
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return msg.textContent = "Digite um e-mail válido.";
     if (dom && !email.endsWith("@" + dom)) return msg.textContent = `Use seu e-mail @${dom}.`;
-    if (!$("#consent").checked) return msg.textContent = "Marque a autorização de uso das fotos para continuar.";
-    msg.textContent = ""; $("#sendCodeBtn").disabled = true;
+    if (!$("#consent").checked) return msg.textContent = "Para entrar, marque que está de acordo com o uso das fotos.";
+    msg.textContent = ""; $("#sendCodeBtn").disabled = true; $("#sendCodeBtn").textContent = "ENTRANDO…";
     try { await API.login(email); await afterLogin(); }
     catch (er) { msg.textContent = er.message; }
-    finally { $("#sendCodeBtn").disabled = false; }
+    finally { $("#sendCodeBtn").disabled = false; $("#sendCodeBtn").textContent = "ENTRAR"; }
   };
-  $("#changeUser").onclick = async () => { await API.signOut(); profile = null; done = new Set(); doneEsq = new Set(); carSig = ""; posicionado = false; modo = null; $("#admin").classList.add("hidden"); show("welcome"); window.scrollTo({ top: 0 }); };
-  $("#rulesBtn").onclick = () => $("#rulesDialog").showModal();
-  $("#adminBtn").onclick = () => { $("#admin").classList.toggle("hidden"); if (!$("#admin").classList.contains("hidden")) { loadAdmin(); $("#admin").scrollIntoView({ behavior: "smooth" }); } };
+  $("#changeUser").onclick = async () => { await API.signOut(); profile = null; done = new Set(); carSig = ""; posicionado = false; modo = null; $("#admin").classList.add("hidden"); show("welcome"); window.scrollTo({ top: 0 }); };
+  $("#rulesBtn").onclick = $("#rulesBtn2").onclick = () => $("#rulesDialog").showModal();
+  $("#adminBtn").onclick = () => { if (!ehRH(profile)) return; $("#admin").classList.remove("hidden"); loadAdmin(); setTimeout(() => $("#admin").scrollIntoView({ behavior: "smooth" }), 50); };
 
   async function afterLogin() {
     profile = await API.profile();
-    if (!profile) { await API.signOut(); show("register"); $("#emailMessage").textContent = "Não foi possível entrar com esse e-mail. Fale com o RH."; return; }
-    $("#adminBtn").hidden = !profile.is_admin;
+    if (!profile) { await API.signOut(); show("welcome"); $("#emailMessage").textContent = "Não foi possível entrar com esse e-mail. Fale com o G&G."; return; }
+    $("#adminBtn").hidden = !ehRH(profile); if (!ehRH(profile)) $("#admin").classList.add("hidden");
+    $("#menuIni").textContent = (iniciais(profile.full_name) || "··").toUpperCase(); $("#menuWho").innerHTML = `<b>${esc(profile.full_name)}</b>${esc(profile.id)}@${esc(CFG.DOMINIO_EMAIL || "revvo.com.br")}`;
     show("app"); go("desafios");
     roster = await API.roster().catch(() => []);
     await refresh();
   }
 
-  /* ---------- carrossel de desafios ---------- */
+  /* ---------- dinâmicas: deck que passa com o dedo ---------- */
   let carSig = "", posicionado = false, pendente = null;
-  const esqs = () => challenges.filter(c => c.kind === "esquenta").sort((a, b) => a.id - b.id);
-  const principais = () => modo === "esquenta" ? esqs() : cards();
-  const feitosSet = () => modo === "esquenta" ? doneEsq : done;
+  const principais = () => modo === "esquenta" ? homes() : cards();
   const podeEnviar = c => c.kind === "esquenta" || aberto();
-  const ordem = () => { if (modo === "esquenta") return esqs(); const rel = challenges.filter(c => c.kind === "relampago" && aberto()); return rel.concat(cards()); };
-  function setModo(m, manual) {
-    if (m === "esquenta" && !esqs().length) m = "festa";
+  const ordem = () => modo === "esquenta" ? homes() : challenges.filter(c => c.kind === "relampago" && aberto()).concat(cards());
+  function setModo(m) {
+    if (m === "esquenta" && !homes().length) m = "festa";
     modo = m; carSig = ""; posicionado = false;
     $("#segEsq").setAttribute("aria-selected", String(m === "esquenta")); $("#segFesta").setAttribute("aria-selected", String(m === "festa"));
-    $("#segEsq").hidden = !esqs().length;
-    renderDesafios();
+    $(".seg").dataset.on = m; $("#segEsq").hidden = !homes().length; $(".seg").style.gridTemplateColumns = homes().length ? "" : "1fr";
+    renderDesafios(); renderStatus();
   }
-  document.querySelectorAll("[data-modo]").forEach(b => b.onclick = () => setModo(b.dataset.modo, true));
-  function setMural(m) { mural = m; feedSig = ""; $("#muralFesta").setAttribute("aria-selected", String(m === "festa")); $("#muralEsq").setAttribute("aria-selected", String(m === "esquenta")); renderFeed(); }
-  document.querySelectorAll("[data-mural]").forEach(b => b.onclick = () => setMural(b.dataset.mural));
+  $$("[data-modo]").forEach(b => b.onclick = () => setModo(b.dataset.modo));
   function renderDesafios() {
-    if (!modo) { setModo(ev && ev.status === "antes" && esqs().length ? "esquenta" : "festa"); return; }
-    const lista = principais(), fs = feitosSet(), feitos = lista.filter(c => fs.has(c.id)).length;
-    const pts = (board.find(b => profile && b.participant_id === profile.id) || {}).points || 0;
-    if (modo === "esquenta") {
-      $("#progressText").innerHTML = `<span class="esq-nota"><b>${feitos} de ${lista.length}</b> no mural · não vale pontos, vale movimento</span>`;
-      $("#myPoints").parentElement.style.visibility = "hidden";
-    } else {
-      $("#progressText").textContent = `${feitos} de ${lista.length} desafios feitos`;
-      $("#myPoints").parentElement.style.visibility = "";
-    }
-    $("#myPoints").textContent = pts;
+    if (!modo) { setModo(ev && ev.status !== "aberto" && homes().length ? "esquenta" : "festa"); return; }
+    const lista = principais(), feitos = lista.filter(c => done.has(c.id)).length;
+    $("#progressText").innerHTML = `<b>${feitos}</b> de ${lista.length} feitas`;
     $("#progressBar").style.width = (lista.length ? feitos / lista.length * 100 : 0) + "%";
-    $("#lightning").innerHTML = "";
     const itens = ordem();
-    const sig = modo + itens.map(c => c.id + ":" + (fs.has(c.id) ? 1 : 0) + ":" + c.description).join("|") + aberto();
-    if (sig !== carSig) {
-      carSig = sig;
-      const car = $("#carousel"), scroll = car.scrollLeft;
-      car.innerHTML = itens.map(c => {
-        const rel = c.kind === "relampago", esq = c.kind === "esquenta", feito = fs.has(c.id);
-        return `<article class="card ${feito ? "feito" : ""} ${rel ? "rel-card" : ""} ${esq ? "esq" : ""}" data-id="${c.id}">
-          <div class="top"><span>${rel ? "ATENÇÃO · RELÂMPAGO" : esq ? "ESQUENTA · ANTES DA FESTA" : esc(c.category)}</span><span class="pts">${esq ? "SEM PONTOS" : `+${c.points} PT${c.points > 1 ? "S" : ""}`}</span></div>
-          <div class="num">${rel ? "R" : esq ? "ESQUENTA" : pad(c.id)}</div>
-          <h3>${rel ? "Desafio Relâmpago" : esc(c.title)}</h3>
-          <p class="tarefa">${esc(c.description)}</p>
-          <span class="selo">✓ ${esq ? "NO MURAL" : "FEITO"} · pode enviar outra foto</span>
-          <div class="acoes">${podeEnviar(c)
-            ? `<button class="btn btn-go" data-cam="${c.id}">TIRAR FOTO</button><button class="btn btn-line gal" data-gal="${c.id}" aria-label="Escolher foto ou print da galeria">${esq ? "PRINT/GALERIA" : "GALERIA"}</button>`
-            : `<button class="btn btn-go" disabled style="grid-column:1/-1">ENVIOS FECHADOS AGORA</button>`}</div>
-        </article>`;
-      }).join("");
-      car.scrollLeft = scroll;
-      car.querySelectorAll("[data-cam]").forEach(b => b.onclick = () => escolher(+b.dataset.cam, "#camInput"));
-      car.querySelectorAll("[data-gal]").forEach(b => b.onclick = () => escolher(+b.dataset.gal, "#galInput"));
-      $("#dots").innerHTML = itens.map(c => `<i class="${c.kind === "relampago" ? "rel" : fs.has(c.id) ? "feito" : ""}"></i>`).join("");
-      if (!posicionado && itens.length) { posicionado = true; irPara(proximoAFazer(), false); }
-      marcaAtual();
-    }
+    const sig = modo + itens.map(c => c.id + ":" + (done.has(c.id) ? 1 : 0) + ":" + c.description).join("|") + aberto();
+    if (sig === carSig) return;
+    carSig = sig;
+    const car = $("#carousel"), scroll = car.scrollLeft;
+    car.innerHTML = itens.map(c => {
+      const rel = c.kind === "relampago", home = c.kind === "esquenta", feito = done.has(c.id);
+      return `<article class="card ${feito ? "feito" : ""} ${rel ? "rel-card" : ""} ${home ? "esq" : ""}" data-id="${c.id}">
+        <span class="tag">${rel ? "RELÂMPAGO · VALE AGORA" : home ? "HOME OFFICE" : "NA FESTA"}</span>
+        <span class="selo">✓ FEITA</span>
+        <div class="num">${rel ? "!" : pad(home ? c.id - 200 : c.id)}</div>
+        <h3>${esc(rel ? "Desafio Relâmpago" : c.title)}</h3>
+        <p class="tarefa">${esc(c.description)}</p>
+        <div class="acoes">${podeEnviar(c)
+          ? `<button class="btn btn-go" data-cam="${c.id}">${feito ? "ENVIAR OUTRA" : "TIRAR FOTO"}</button><button class="btn btn-line gal" data-gal="${c.id}" aria-label="${home ? "Escolher foto ou print" : "Escolher da galeria"}">${GAL}</button>`
+          : `<button class="btn btn-go" disabled style="grid-column:1/-1">${ev && ev.status === "antes" ? "ABRE NA FESTA" : "ENVIOS ENCERRADOS"}</button>`}</div>
+      </article>`;
+    }).join("") || `<div class="empty" style="flex:1">Nenhuma dinâmica disponível agora.</div>`;
+    car.scrollLeft = scroll;
+    car.querySelectorAll("[data-cam]").forEach(b => b.onclick = () => escolher(+b.dataset.cam, "#camInput"));
+    car.querySelectorAll("[data-gal]").forEach(b => b.onclick = () => escolher(+b.dataset.gal, "#galInput"));
+    $("#dots").innerHTML = itens.map(c => `<i class="${c.kind === "relampago" ? "rel" : done.has(c.id) ? "feito" : ""}"></i>`).join("");
+    if (!posicionado && itens.length) { posicionado = true; requestAnimationFrame(() => irPara(proximoAFazer(), false)); }
+    requestAnimationFrame(efeitoDeck);
   }
-  const proximoAFazer = (depoisDe) => {
-    const it = ordem(), cs = principais().filter(c => !feitosSet().has(c.id));
+  const proximoAFazer = depoisDe => {
+    const it = ordem(), cs = principais().filter(c => !done.has(c.id));
     const alvo = cs.find(c => depoisDe != null && c.id > depoisDe) || cs[0];
     const k = alvo ? it.findIndex(c => c.id === alvo.id) : 0; return k < 0 ? 0 : k;
   };
-  function irPara(k, suave = true) { const card = $("#carousel").children[k]; if (card) $("#carousel").scrollTo({ left: card.offsetLeft - $("#carousel").firstElementChild.offsetLeft, behavior: suave ? "smooth" : "auto" }); setTimeout(marcaAtual, suave ? 400 : 0); }
-  function idxAtual() { const car = $("#carousel"), kids = [...car.children]; if (!kids.length) return 0; const x = car.scrollLeft + kids[0].offsetLeft; let best = 0, d = 1e9; kids.forEach((k, i) => { const dd = Math.abs(k.offsetLeft - x); if (dd < d) { d = dd; best = i; } }); return best; }
-  function marcaAtual() {
-    const k = idxAtual(), it = ordem(), c = it[k];
-    if (c) $("#carCount").textContent = c.kind === "relampago" ? "DESAFIO RELÂMPAGO" : c.kind === "esquenta" ? `ESQUENTA ${k + 1} DE ${esqs().length}` : `DESAFIO ${c.id} DE ${cards().length}`;
-    [...$("#dots").children].forEach((d, i) => d.classList.toggle("on", i === k));
+  function irPara(k, suave = true) {
+    const car = $("#carousel"), card = car.children[k]; if (!card) return;
+    car.scrollTo({ left: card.offsetLeft - (car.clientWidth - card.offsetWidth) / 2, behavior: suave ? "smooth" : "auto" });
+    setTimeout(efeitoDeck, suave ? 380 : 0);
   }
-  let tScroll; $("#carousel").addEventListener("scroll", () => { clearTimeout(tScroll); tScroll = setTimeout(marcaAtual, 60); }, { passive: true });
+  function idxAtual() {
+    const car = $("#carousel"), meio = car.scrollLeft + car.clientWidth / 2; let best = 0, d = 1e9;
+    [...car.children].forEach((k, i) => { const dd = Math.abs(k.offsetLeft + k.offsetWidth / 2 - meio); if (dd < d) { d = dd; best = i; } });
+    return best;
+  }
+  // cards vizinhos ficam menores e mais apagados enquanto a pessoa arrasta
+  function efeitoDeck() {
+    const car = $("#carousel"), meio = car.scrollLeft + car.clientWidth / 2;
+    [...car.children].forEach(k => { const dist = Math.min(1, Math.abs(k.offsetLeft + k.offsetWidth / 2 - meio) / (k.offsetWidth || 1)); k.style.setProperty("--s", (1 - dist * .1).toFixed(3)); });
+    const i = idxAtual();
+    [...car.children].forEach((k, j) => k.classList.toggle("atual", j === i));
+    [...$("#dots").children].forEach((d, j) => d.classList.toggle("on", j === i));
+  }
+  let ultimoIdx = -1, dica = true;
+  $("#carousel").addEventListener("scroll", () => {
+    requestAnimationFrame(efeitoDeck);
+    const i = idxAtual(); if (i !== ultimoIdx) { if (ultimoIdx >= 0) { vibrar(8); if (dica) { dica = false; $("#swipeHint").classList.add("off"); } } ultimoIdx = i; }
+  }, { passive: true });
+  window.addEventListener("resize", () => requestAnimationFrame(efeitoDeck));
   $("#prevCard").onclick = () => irPara(Math.max(0, idxAtual() - 1));
   $("#nextCard").onclick = () => irPara(Math.min(ordem().length - 1, idxAtual() + 1));
 
   function renderStatus() {
     const b = $("#statusBanner");
-    if (!ev || ev.status === "aberto") { b.classList.add("hidden"); return; }
+    if (modo === "esquenta" || !ev || ev.status === "aberto") { b.classList.add("hidden"); return; }
     b.classList.remove("hidden");
     b.innerHTML = ev.status === "antes"
-      ? `<b>A PONTUAÇÃO COMEÇA NA FESTA</b>Os desafios com pontos abrem às ${hora(ev.abre)} do dia ${dataBR(ev.starts_at)}, em ${esc(ev.cidade)}.${esqs().length ? " Até lá, participe do Esquenta!" : ""}`
-      : `<b>ENVIOS ENCERRADOS</b>A festa de ${esc(ev.cidade)} terminou. Confira o ranking final.`;
+      ? `<b>AS DINÂMICAS DA FESTA ABREM NO EVENTO</b>A partir das ${hora(ev.abre)} do dia ${dataBR(ev.starts_at)}, em ${esc(ev.cidade)}.${homes().length ? " Até lá, faça as de home office." : ""}`
+      : `<b>ENVIOS ENCERRADOS</b>A festa de ${esc(ev.cidade)} terminou. Confira o ranking e o mural.`;
   }
 
   /* ---------- foto e envio ---------- */
@@ -146,17 +157,17 @@
   ["#camInput", "#galInput"].forEach(sel => $(sel).addEventListener("change", e => { const f = e.target.files && e.target.files[0]; if (f && pendente != null) abrirEnvio(pendente, f); }));
   function abrirEnvio(id, file) {
     current = challenges.find(c => c.id === id); if (!current) return;
-    const c = current, rel = c.kind === "relampago";
+    const c = current, rel = c.kind === "relampago", home = c.kind === "esquenta";
     photoFile = file; tagged = new Set();
     $("#dialogContent").innerHTML = `
-      <p class="kicker" style="color:${rel ? "var(--stop)" : "var(--muted)"}">${rel ? "DESAFIO RELÂMPAGO · +" + c.points + " PTS" : c.kind === "esquenta" ? "ESQUENTA · VAI PARA O MURAL" : "DESAFIO " + pad(c.id) + " · +" + c.points + " PT" + (c.points > 1 ? "S" : "")}</p>
-      <h3>${rel ? "Relâmpago" : esc(c.title)}</h3>
+      <p class="kicker ${rel ? "stop" : "amarelo"}">${rel ? "DESAFIO RELÂMPAGO" : home ? "HOME OFFICE · " + pad(c.id - 200) : "NA FESTA · " + pad(c.id)}</p>
+      <h3>${esc(rel ? "Relâmpago" : c.title)}</h3>
       <img class="prev-photo" id="preview" alt="Sua foto">
       <button type="button" class="troca" id="trocaFoto">Trocar foto</button>
       <form id="submissionForm" novalidate>
-        <details class="tag"><summary>Marcar quem mais está na foto <span class="count" id="tagCount">${c.kind === "esquenta" ? "(opcional)" : "(opcional: eles também pontuam)"}</span></summary>
+        <details class="tag-box" ${home ? "" : "open"}><summary>Quem mais está na foto? <span class="count" id="tagCount">${home ? "opcional" : "todo mundo marcado pontua"}</span></summary>
           <input id="tagSearch" class="search" type="search" placeholder="Buscar pelo nome" autocomplete="off" aria-label="Buscar colega pelo nome"><div id="people" class="people"></div></details>
-        <button class="btn btn-go" type="submit" id="submitBtn" style="width:100%">ENVIAR FOTO</button>
+        <button class="btn btn-go" type="submit" id="submitBtn">ENVIAR FOTO</button>
         <p id="submitMessage" class="msg-stop" role="alert" style="margin-top:12px"></p>
       </form>`;
     $("#preview").src = URL.createObjectURL(file);
@@ -164,17 +175,18 @@
     $("#trocaFoto").onclick = () => escolher(id, "#galInput");
     $("#tagSearch").oninput = renderPeople;
     renderPeople();
+    API.roster().then(r => { if (r && r.length) { roster = r; if ($("#challengeDialog").open && $("#people")) renderPeople(); } }).catch(() => { });
     $("#submissionForm").onsubmit = submitChallenge;
   }
   function renderPeople() {
     const q = fold($("#tagSearch").value || ""), max = (ev && ev.max_marcados) || 15;
     const outros = roster.filter(r => r.id !== profile.id && (!q || fold(r.full_name).includes(q)));
     const lista = q ? outros : outros.filter(r => tagged.has(r.id)).concat(outros.filter(r => !tagged.has(r.id)));
-    $("#people").innerHTML = lista.slice(0, 80).map(r => `<label><input type="checkbox" value="${esc(r.id)}" ${tagged.has(r.id) ? "checked" : ""}>${esc(r.full_name)}</label>`).join("") || `<label class="me">Ninguém encontrado.</label>`;
+    $("#people").innerHTML = lista.slice(0, 60).map(r => `<label><input type="checkbox" value="${esc(r.id)}" ${tagged.has(r.id) ? "checked" : ""}>${esc(r.full_name)}</label>`).join("") || `<label class="me">Ninguém encontrado</label>`;
     $("#people").querySelectorAll("input[value]").forEach(i => i.onchange = () => {
       if (i.checked && tagged.size >= max) { i.checked = false; $("#submitMessage").textContent = `Máximo de ${max} colegas por foto.`; return; }
-      i.checked ? tagged.add(i.value) : tagged.delete(i.value);
-      $("#tagCount").textContent = tagged.size ? `· ${tagged.size} marcado${tagged.size > 1 ? "s" : ""}` : "(opcional: eles também pontuam)";
+      i.checked ? tagged.add(i.value) : tagged.delete(i.value); vibrar(6);
+      $("#tagCount").textContent = tagged.size ? `${tagged.size} marcado${tagged.size > 1 ? "s" : ""}` : "todo mundo marcado pontua";
     });
   }
   async function submitChallenge(e) {
@@ -186,95 +198,133 @@
       const r = await API.submit(current.id, [...tagged], photoFile);
       $("#challengeDialog").close();
       await refresh();
-      celebrate(r);
+      celebrate(r); vibrar([20, 60, 30]);
     } catch (er) { msg.textContent = er.message; $("#submitBtn").disabled = false; $("#submitBtn").textContent = "ENVIAR FOTO"; }
     finally { busy = false; }
   }
   function celebrate(r) {
-    const o = $("#done"), esq = current && current.kind === "esquenta";
-    const faltam = principais().filter(c => !feitosSet().has(c.id)).length;
-    const col = !esq && r.colegas_pontuaram > 0 ? `${r.colegas_pontuaram} colega${r.colegas_pontuaram > 1 ? "s" : ""} também pontu${r.colegas_pontuaram > 1 ? "aram" : "ou"}.` : "";
-    const topo = esq ? `<div class="plus">✓</div><h2>Você está no movimento!</h2><p>Sua foto já está no mural do Esquenta. Não vale pontos, mas já está movimentando a galera.</p>`
-      : `<div class="plus">+${r.ganhou}</div><h2>${r.pontuou ? "Desafio concluído!" : "Foto enviada!"}</h2><p>Você tem ${r.pontos} ponto${r.pontos === 1 ? "" : "s"}${r.posicao ? ` e está em ${r.posicao}º lugar` : ""}. ${col}</p>`;
-    o.innerHTML = `<div class="rush">${Array.from({ length: 7 }, (_, i) => `<i style="top:${12 + i * 12}%;animation-delay:${i * .05}s"></i>`).join("")}</div>
-      <div class="box">${topo}
-      ${faltam ? `<div class="next"><small>AINDA FALTAM</small><b>${faltam} ${esq ? "esquenta" + (faltam > 1 ? "s" : "") : "desafio" + (faltam > 1 ? "s" : "")}</b></div>` : `<div class="next"><small>${esq ? "ESQUENTA COMPLETO" : "TRILHA COMPLETA"}</small><b>${esq ? "Agora é esperar a festa!" : "Você fez todos os desafios!"}</b></div>`}
-      <button class="btn btn-go" id="doneBtn">${faltam ? (esq ? "PRÓXIMO ESQUENTA" : "PRÓXIMO DESAFIO") : esq ? "VER MURAL" : "VER RANKING"}</button></div>`;
-    o.classList.remove("hidden");
-    $("#doneBtn").focus();
-    $("#doneBtn").onclick = () => { o.classList.add("hidden"); if (faltam) { go("desafios"); irPara(proximoAFazer(current ? current.id : null)); } else if (esq) { go("fotos"); setMural("esquenta"); } else go("ranking"); };
+    const o = $("#done"), home = current && current.kind === "esquenta";
+    const faltam = principais().filter(c => !done.has(c.id)).length;
+    const col = r.colegas_pontuaram > 0 ? ` ${r.colegas_pontuaram} colega${r.colegas_pontuaram > 1 ? "s" : ""} também pontu${r.colegas_pontuaram > 1 ? "aram" : "ou"}.` : "";
+    const pos = r.posicao ? `Você está em <b>${r.posicao}º</b> no ranking${r.subiu ? " e subiu!" : "."}` : "";
+    o.innerHTML = `<div class="rush">${Array.from({ length: 8 }, (_, i) => `<i style="top:${10 + i * 11}%;animation-delay:${i * .05}s"></i>`).join("")}</div>
+      <div class="box"><div class="ok">✓</div>
+        <h2>${r.pontuou ? (home ? "Você está no movimento!" : "Dinâmica concluída!") : "Foto enviada!"}</h2>
+        <p>${r.pontuou ? pos : "Você já tinha feito esta dinâmica: a foto vai para o mural."}${col}</p>
+        <div class="next">${faltam ? `<small>AINDA FALTAM</small><b>${faltam} dinâmica${faltam > 1 ? "s" : ""}${home ? " de home office" : " da festa"}</b>` : `<small>TUDO FEITO</small><b>${home ? "Agora é esperar a festa!" : "Você fez todas as dinâmicas!"}</b>`}</div>
+        <button class="btn btn-go" id="doneBtn">${faltam ? "PRÓXIMA DINÂMICA" : "VER RANKING"}</button></div>`;
+    o.classList.remove("hidden"); $("#doneBtn").focus();
+    $("#doneBtn").onclick = () => { o.classList.add("hidden"); if (faltam) { go("desafios"); irPara(proximoAFazer(current ? current.id : null)); } else go("ranking"); };
   }
 
-  /* ---------- ranking e fotos ---------- */
+  /* ---------- ranking geral (com RJ e SP) ---------- */
+  $$("#rankChips button").forEach(b => b.onclick = () => { rkFiltro = b.dataset.rk; $$("#rankChips button").forEach(x => x.setAttribute("aria-selected", String(x === b))); renderRanking(); });
   function renderRanking() {
     const top = (ev && ev.top) || 10;
-    const i = profile ? board.findIndex(b => b.participant_id === profile.id) : -1;
-    const me = i >= 0 ? board[i] : null, corte = board[top - 1];
-    $("#chipPts").textContent = me ? me.points : 0;
-    $("#chipPos").textContent = me ? `${i + 1}º` : "—";
-    const hint = !me ? `<span class="hint">Conclua o primeiro desafio para entrar no ranking.</span>` : i < top ? `<span class="hint go">Você está no top ${top}. Continue assim.</span>` : `<span class="hint">Faltam ${corte.points - me.points + 1} pontos para o top ${top}.</span>`;
-    $("#rankMe").innerHTML = `<div><small>SUA POSIÇÃO${ev && ev.id !== "teste" ? " · " + esc(ev.cidade.toUpperCase()) : ""}</small><div class="big">${me ? i + 1 + "º" : "—"}</div></div><div style="text-align:right"><small>PONTOS</small><div class="big">${me ? me.points : 0}</div></div>${hint}`;
-    const row = (p, k) => `<li class="${k < top ? "top" : ""} ${profile && p.participant_id === profile.id ? "eu" : ""}"><span class="pos">${k + 1}º</span><span>${esc(shortName(p.name))}</span><span class="pts">${p.points}</span></li>`;
-    let html = board.slice(0, top).map(row).join("");
-    if (i >= top) html += `<li class="cut">SUA POSIÇÃO</li>` + row(me, i);
-    $("#rankingRows").innerHTML = html || `<li class="empty">Ninguém pontuou ainda.</li>`;
-    $("#rankingNote").textContent = `Os ${top} primeiros ganham brinde. Empate: vence quem chegou primeiro à pontuação.`;
+    const gi = profile ? board.findIndex(b => b.participant_id === profile.id) : -1, me = gi >= 0 ? board[gi] : null;
+    $("#chipPos").textContent = me ? `${gi + 1}º` : "—";
+    const corte = board[top - 1];
+    const hint = !me ? "Faça a primeira dinâmica para entrar no ranking." : gi < top ? `Você está no top ${top}. Continue se movimentando!` : `Faltam poucas dinâmicas para o top ${top}.${corte ? "" : ""}`;
+    $("#rankMe").innerHTML = `<div><small>Sua posição</small><div class="big">${me ? gi + 1 + "º" : "—"}</div></div><div>${me && me.cidade ? `<span class="cid ${me.cidade}">${me.cidade}</span>` : ""}</div><div class="pts"><small>Pontos</small><div class="big">${me ? fmt(me.points) : 0}</div></div><span class="hint">${hint}</span>`;
+    const lista = rkFiltro === "geral" ? board : board.filter(b => b.cidade === rkFiltro);
+    const pos = p => board.indexOf(p) + 1;
+    const p3 = lista.slice(0, 3);
+    $("#podio").innerHTML = p3.length >= 3 ? [p3[1], p3[0], p3[2]].map((p, k) => `<div class="p${[2, 1, 3][k]}"><span class="pos">${pos(p)}º</span><span class="av">${esc(iniciais(p.name).toUpperCase())}</span><span class="nm">${esc(shortName(p.name))}</span>${p.cidade ? `<span class="cid ${p.cidade}">${p.cidade}</span>` : ""}<span class="pt">${fmt(p.points)}</span></div>`).join("") : "";
+    const row = p => `<li class="${pos(p) <= top ? "top" : ""} ${profile && p.participant_id === profile.id ? "eu" : ""}"><span class="pos">${pos(p)}º</span><span class="nm">${esc(shortName(p.name))}</span>${p.cidade ? `<span class="cid ${p.cidade}">${p.cidade}</span>` : "<span></span>"}<span class="pts">${fmt(p.points)}</span></li>`;
+    const resto = (p3.length >= 3 ? lista.slice(3) : lista).slice(0, 47);
+    let html = resto.map(row).join("");
+    if (me && !lista.slice(0, 50).includes(me) && (rkFiltro === "geral" || me.cidade === rkFiltro)) html += `<li class="cut">SUA POSIÇÃO</li>` + row(me);
+    $("#rankingRows").innerHTML = html || (p3.length >= 3 ? "" : `<li class="empty" style="display:block">Ninguém pontuou ainda${rkFiltro !== "geral" ? " em " + rkFiltro : ""}.</li>`);
+    $("#rankingNote").textContent = `Ranking geral da Revvo: home office + festas de RJ e SP. Os ${top} primeiros ganham brinde. Empate: vence quem chegou primeiro à pontuação.`;
   }
-  let feedSig = "";
+
+  /* ---------- mural ---------- */
+  $$("#muralChips button").forEach(b => b.onclick = () => { mural = b.dataset.mural; $$("#muralChips button").forEach(x => x.setAttribute("aria-selected", String(x === b))); feedSig = ""; renderFeed(); });
+  let feedSig = "", feedVis = [];
+  const legenda = f => `<b>${f.kind === "relampago" ? "Relâmpago" : esc(f.title)}</b>${esc((f.names || []).slice(0, 4).join(", "))}${f.names && f.names.length > 4 ? ` +${f.names.length - 4}` : ""}${f.cidade ? ` · ${f.cidade}` : f.kind === "esquenta" ? " · Home office" : ""}`;
   function renderFeed() {
-    const dados = mural === "esquenta" ? feedEsq : feedData;
-    const sig = mural + dados.map(f => f.submission_id).join("|"); if (sig === feedSig) return; feedSig = sig;
-    $("#feed").innerHTML = dados.length ? dados.map(f => `<figure><div class="ph" style="background-image:url('${esc(f.url || API.url(f.photo_path) || "")}')"></div><figcaption><b>${f.category === "RELÂMPAGO" ? "Relâmpago" : f.category === "ESQUENTA" ? esc(f.title) : pad(f.challenge_id) + " · " + esc(f.title)}</b>${esc((f.names || []).slice(0, 3).join(", "))}${f.names && f.names.length > 3 ? ` +${f.names.length - 3}` : ""}</figcaption></figure>`).join("") : `<div class="empty">${mural === "esquenta" ? "As fotos do Esquenta aparecem aqui. Que tal ser a primeira?" : "As fotos da noite aparecem aqui."}</div>`;
+    feedVis = feedAll.filter(f => mural === "todos" ? true : mural === "home" ? f.evento === "esquenta" : f.evento === mural);
+    const sig = mural + feedVis.map(f => f.submission_id).join("|"); if (sig === feedSig) return; feedSig = sig;
+    $("#feed").innerHTML = feedVis.length ? feedVis.map((f, i) => `<figure data-i="${i}"><img loading="lazy" src="${esc(f.thumb || f.url)}" alt="${esc(f.title)}"><figcaption>${legenda(f)}</figcaption></figure>`).join("")
+      : `<div class="empty">${mural === "home" ? "As fotos de home office aparecem aqui. Que tal ser a primeira?" : "As fotos aparecem aqui assim que forem enviadas."}</div>`;
+    $("#feed").querySelectorAll("figure").forEach(f => f.onclick = () => abrirFoto(+f.dataset.i));
+  }
+  function abrirFoto(i) {
+    $("#lbTrack").innerHTML = feedVis.map(f => `<figure><img src="${esc(f.url)}" alt="${esc(f.title)}"><figcaption>${legenda(f)}</figcaption></figure>`).join("");
+    $("#lightbox").showModal();
+    requestAnimationFrame(() => { $("#lbTrack").scrollLeft = i * $("#lbTrack").clientWidth; });
   }
 
   /* ---------- área do RH ---------- */
   $("#adminReload").onclick = loadAdmin;
   $("#adminEvent").onchange = loadAdmin;
+  const muralUrl = () => new URL("./mural.html", (CFG.APP_URL || location.href)).href;
   async function loadAdmin() {
     const msg = $("#adminMessage"); msg.textContent = "Carregando…";
+    $("#embedCode").value = `<iframe src="${muralUrl()}" style="width:100%;height:720px;border:0;border-radius:16px" loading="lazy" title="Mural MOVIMENTOS 2026"></iframe>`;
     try {
+      const s = await API.admin.settings();
+      const linha = (k, t, d) => `<div class="al-row ${s[k] ? "on" : ""}"><span><b>${t}</b> · ${s[k] ? "ligado" : "desligado"}</span><button class="btn btn-small ${s[k] ? "btn-line" : "btn-go"}" data-set="${k}" data-v="${s[k] ? 0 : 1}">${s[k] ? "DESLIGAR" : "LIGAR"}</button><small class="note" style="grid-column:1/-1;margin:0">${d}</small></div>`;
+      $("#adminSettings").innerHTML = linha("modoTeste", "Modo teste", "Ligado: as dinâmicas da festa valem a qualquer hora, só para teste. <b>Desligue antes de 08/12.</b>")
+        + linha("esquentaAberto", "Home office", "Ligado: as dinâmicas de home office aparecem e aceitam fotos.");
+      $("#adminSettings").querySelectorAll("[data-set]").forEach(b => b.onclick = async () => { await API.admin.setSetting(b.dataset.set, b.dataset.v === "1"); toast("Configuração salva."); await refresh(); loadAdmin(); });
       const rel = await API.admin.lightningAll();
-      $("#adminLightning").innerHTML = (rel || []).map(r => `<div class="al-row ${r.active ? "on" : ""}"><span>Relâmpago ${r.id - 100}${r.active ? " · NO AR" : ""}</span><button class="btn btn-small ${r.active ? "btn-stop" : "btn-line"}" data-light="${r.id}" data-on="${r.active ? 0 : 1}">${r.active ? "DESLIGAR" : "LIGAR"}</button><textarea data-id="${r.id}" rows="2" aria-label="Texto do relâmpago ${r.id - 100}">${esc(r.description)}</textarea></div>`).join("");
+      $("#adminLightning").innerHTML = rel.map(r => `<div class="al-row ${r.active ? "on" : ""}"><span><b>Relâmpago ${r.id - 100}</b>${r.active ? " · NO AR" : ""}</span><button class="btn btn-small ${r.active ? "btn-stop" : "btn-line"}" data-light="${r.id}" data-on="${r.active ? 0 : 1}">${r.active ? "DESLIGAR" : "LIGAR"}</button><textarea data-id="${r.id}" rows="2" aria-label="Texto do relâmpago ${r.id - 100}">${esc(r.description)}</textarea></div>`).join("");
       $("#adminLightning").querySelectorAll("[data-light]").forEach(b => b.onclick = async () => { const id = +b.dataset.light; await API.admin.setLightning(id, b.dataset.on === "1", $(`#adminLightning textarea[data-id="${id}"]`).value); toast(b.dataset.on === "1" ? "Relâmpago no ar: já aparece no app e no telão." : "Relâmpago desligado."); await refresh(); loadAdmin(); });
-      const list = await API.admin.list($("#adminEvent").value || (ev && ev.id));
-      msg.textContent = `${list.length} envio(s)${list.length > 60 ? " · mostrando os 60 mais recentes (o CSV traz todos)" : ""}. "Invalidar" tira a foto do telão e retira os pontos.`;
-      $("#adminList").innerHTML = list.slice(0, 60).map(s => `<div class="adm ${s.valid ? "" : "off"}"><div class="th" style="background-image:url('${esc(s.url || "")}')"></div><div><b>${s.challenge_id > 100 ? "Relâmpago" : pad(s.challenge_id)} · ${esc(s.title)}</b><span>${esc(s.pessoas)}</span><span>${hora(s.created_at)} · por ${esc(s.enviado_por)}</span></div><button class="btn btn-small ${s.valid ? "btn-line" : "btn-go"}" data-valid="${esc(s.id)}" data-v="${s.valid ? 0 : 1}">${s.valid ? "INVALIDAR" : "VALIDAR"}</button></div>`).join("");
+      const list = await API.admin.list($("#adminEvent").value);
+      msg.textContent = `${list.length} envio(s)${list.length > 60 ? " · mostrando os 60 mais recentes (o CSV traz todos)" : ""}. "Retirar" tira a foto do mural e os pontos.`;
+      $("#adminList").innerHTML = list.slice(0, 60).map(s => `<div class="adm ${s.valid ? "" : "off"}"><div class="th" style="background-image:url('${esc(s.url || "")}')"></div><div><b>${s.challenge_id > 200 ? "Home office" : s.challenge_id > 100 ? "Relâmpago" : pad(s.challenge_id)} · ${esc(s.title)}</b><span>${esc(s.pessoas)}</span><span>${dataBR(s.created_at)} ${hora(s.created_at)} · ${esc(s.event_id)} · por ${esc(s.enviado_por)}</span></div><button class="btn btn-small ${s.valid ? "btn-line" : "btn-go"}" data-valid="${esc(s.id)}" data-v="${s.valid ? 0 : 1}">${s.valid ? "RETIRAR" : "VOLTAR"}</button></div>`).join("");
       $("#adminList").querySelectorAll("[data-valid]").forEach(b => b.onclick = async () => { await API.admin.setValid(b.dataset.valid, b.dataset.v === "1"); await refresh(); loadAdmin(); });
     } catch (er) { msg.textContent = er.message; }
   }
+  $("#csvInput").onchange = async e => {
+    const f = e.target.files && e.target.files[0], m = $("#importMessage"); if (!f) return;
+    try {
+      const txt = (await f.text()).replace(/^﻿/, ""), l0 = txt.split("\n")[0];
+      const sep = (l0.match(/;/g) || []).length > (l0.match(/,/g) || []).length ? ";" : ",";
+      const linhas = txt.split(/\r?\n/).map(l => l.split(sep).map(x => x.trim().replace(/^"|"$/g, ""))).filter(l => l.length >= 2 && l[1]);
+      const cab = linhas[0].map(fold);
+      const iN = cab.findIndex(x => /nome|name/.test(x)), iE = cab.findIndex(x => /mail/.test(x)), iA = cab.findIndex(x => /area/.test(x)), iR = cab.findIndex(x => /^rh$|admin/.test(x));
+      if (iN < 0 || iE < 0) throw new Error("O CSV precisa das colunas nome e email.");
+      const dom = "@" + (CFG.DOMINIO_EMAIL || "revvo.com.br");
+      const dados = linhas.slice(1).map(l => ({ email: (l[iE] || "").toLowerCase(), nome: l[iN], area: iA >= 0 ? l[iA] : "", admin: iR >= 0 && /^(sim|s|true|1|x|yes)$/i.test(l[iR] || "") }))
+        .filter(d => d.nome && d.email.endsWith(dom)).map(d => ({ id: d.email.split("@")[0], nome: d.nome.slice(0, 80), area: (d.area || "").slice(0, 60), admin: d.admin }))
+        .filter(d => /^[a-z0-9._-]{2,60}$/.test(d.id));
+      if (!dados.length) throw new Error(`Nenhuma linha com e-mail ${dom} encontrada.`);
+      m.textContent = "Importando…";
+      const n = await API.admin.importar(dados);
+      m.textContent = `${n} colaborador(es) importado(s).`; roster = await API.roster().catch(() => roster);
+    } catch (er) { m.textContent = er.message; }
+    finally { e.target.value = ""; }
+  };
   $("#exportBtn").onclick = async () => {
     try {
-      const rows = await API.admin.export($("#adminEvent").value || (ev && ev.id));
-      const cols = ["evento", "data_hora", "desafio", "titulo", "pontos", "participante", "email", "area", "enviado_por", "valida", "foto"];
+      const rows = await API.admin.export();
+      const cols = ["evento", "data_hora", "dinamica", "titulo", "pontos", "participante", "email", "area", "enviado_por", "valida", "foto"];
       const csv = [cols.join(";")].concat(rows.map(r => cols.map(k => `"${String(r[k] ?? "").replace(/"/g, '""')}"`).join(";"))).join("\n");
-      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" })); a.download = `movimentos-${$("#adminEvent").value || (ev && ev.id) || "evento"}.csv`; a.click(); URL.revokeObjectURL(a.href);
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" })); a.download = "movimentos-2026.csv"; a.click(); URL.revokeObjectURL(a.href);
     } catch (er) { $("#adminMessage").textContent = er.message; }
   };
 
-  /* ---------- atualização ---------- */
-  async function refresh(silencioso) {
+  /* ---------- atualização (os dados chegam ao vivo; a tela se redesenha) ---------- */
+  async function refresh() {
     try {
-      [ev, challenges] = await Promise.all([API.event(EV_PARAM), API.challenges()]);
-      $("#topN").textContent = (ev && ev.top) || 10;
-      renderStatus();
+      [ev, challenges] = await Promise.all([API.event(), API.challenges()]);
+      $("#topN").textContent = $("#topN2").textContent = (ev && ev.top) || 10;
       if (profile) {
-        const evId = EV_PARAM || ev.id;
-        const temEsq = challenges.some(c => c.kind === "esquenta");
-        const [b, d, f, de, fe] = await Promise.all([API.leaderboard(evId), API.myChallenges(evId), API.feed(evId),
-          temEsq ? API.myChallenges("esquenta") : [], API.feed("esquenta")]);
-        board = b; done = new Set(d); feedData = f; doneEsq = new Set(de); feedEsq = fe;
-        if (modo === "esquenta" && !temEsq) modo = null;
-        renderDesafios();
-        renderRanking(); renderFeed();
+        const [b, d, f] = await Promise.all([API.leaderboard(), API.myChallenges(), API.feed("todos")]);
+        board = b; done = new Set(d); feedAll = f;
+        if (modo === "esquenta" && !homes().length) modo = null;
+        renderDesafios(); renderStatus(); renderRanking(); renderFeed();
       }
     } catch (er) { console.error(er); }
   }
 
   async function init() {
-    try { ev = await API.event(EV_PARAM); $("#topN").textContent = (ev && ev.top) || 10; } catch (e) { console.error(e); }
+    try { ev = await API.event(); $("#topN").textContent = (ev && ev.top) || 10; } catch (e) { console.error(e); }
     API.onAuth(s => { if (!s && profile) { profile = null; show("welcome"); } });
     if (await API.session()) { await afterLogin().catch(() => show("welcome")); } else { show("welcome"); }
-    setInterval(() => { if (!document.hidden && !busy && $("#done").classList.contains("hidden")) refresh(); }, (CFG.ATUALIZAR_A_CADA_SEG || 15) * 1000);
+    setInterval(() => { if (!document.hidden && !busy && $("#done").classList.contains("hidden")) refresh(); }, (CFG.ATUALIZAR_A_CADA_SEG || 10) * 1000);
   }
   init();
 })();
