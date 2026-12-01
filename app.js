@@ -297,6 +297,11 @@
     } catch (er) { m.textContent = er.message; }
     finally { e.target.value = ""; }
   };
+  $("#limparBtn").onclick = async () => {
+    if (!confirm("Apagar todos os envios feitos no modo teste? Eles saem do mural e do ranking. Isso não pode ser desfeito.")) return;
+    try { const n = await API.admin.limparTeste(); toast(`${n} envio(s) de teste apagado(s).`); await refresh(); loadAdmin(); }
+    catch (er) { $("#adminMessage").textContent = er.message; }
+  };
   $("#exportBtn").onclick = async () => {
     try {
       const rows = await API.admin.export();

@@ -267,6 +267,14 @@
           }
           return n;
         },
+        async limparTeste() {
+          const ids = [...envios.values()].filter(s => s.evento === "teste").map(s => s.id);
+          for (let i = 0; i < ids.length; i += 400) {
+            const b = db.batch(); ids.slice(i, i + 400).forEach(id => b.delete(db.doc("envios/" + id)));
+            try { await b.commit(); } catch (e) { throw fbErr(e); }
+          }
+          ids.forEach(id => envios.delete(id)); return ids.length;
+        },
         async export() {
           const c = C(), pts = new Map(todasDinamicas(c).map(d => [d.id, d.points]));
           return (await lista()).sort((a, b) => toDate(a.criadoEm) - toDate(b.criadoEm)).flatMap(s => { const d = dinamica(s.desafio) || {}; return (s.marcados || []).map(pid => ({ evento: s.evento, data_hora: iso(s.criadoEm), dinamica: s.desafio, titulo: d.title, pontos: String(pts.get(s.desafio) || 0).replace(".", ","), participante: nome(pid), email: pid + "@" + DOM, area: (pessoas.get(pid) || {}).area || "", enviado_por: nome(s.por), valida: s.valido, foto: s.fotoId ? "https://drive.google.com/file/d/" + s.fotoId + "/view" : "" })); });
@@ -287,17 +295,15 @@
 
   /* ================= DEMONSTRAÇÃO LOCAL ================= */
   const demo = (() => {
-    const KEY = "movimentos2026_demo_v4";
-    const NOMES = ["Ana Souza", "Bruno Lima", "Carla Mendes", "Diego Alves", "Elisa Rocha", "Felipe Costa", "Gabi Martins", "Hugo Pereira", "Isa Ramos", "João Nunes", "Karen Dias", "Lucas Freitas", "Marina Torres", "Nina Prado"];
+    const KEY = "movimentos2026_demo_v5";
+    const NOMES = [];
     const ROSTER = NOMES.map((n, i) => ({ id: n.toLowerCase().replace(" ", "."), full_name: n, area: ["G&G", "Tecnologia", "Comercial", "Produção", "Design"][i % 5] }));
     const cores = [["#ff6000", "#ffd200"], ["#006bff", "#00baff"], ["#ffd200", "#ff6000"], ["#00baff", "#006bff"], ["#1b2440", "#006bff"]];
     const ph = (i, h) => { const [a, b] = cores[i % cores.length]; const H = h || [1000, 800, 1200, 900][i % 4]; return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 ${H}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="800" height="${H}" fill="url(#g)"/><g fill="#05070d" opacity=".82"><circle cx="300" cy="${H * .42}" r="80"/><circle cx="500" cy="${H * .42}" r="80"/><path d="M150 ${H * .78}c0-130 70-200 150-200s150 70 150 200z"/><path d="M350 ${H * .78}c0-130 70-200 150-200s150 70 150 200z"/></g><text x="400" y="${H - 60}" font-family="sans-serif" font-size="30" text-anchor="middle" fill="#05070d">Foto de exemplo</text></svg>`); };
     let st; try { st = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { }
     if (!st) {
-      st = { subs: [], cfg: { modoTeste: true, esquentaAberto: true, relAtivo: 101, relTextos: {} }, extra: [] };
-      const t0 = Date.now() - 6 * 3600e3; let k = 0;
-      ROSTER.forEach((p, i) => { if (i === 0) return; for (let j = 0; j < 1 + (i % 3); j++) st.subs.push({ id: "h" + (k++), evento: "esquenta", desafio: 201 + ((i + j * 3) % 9), por: p.id, marcados: [p.id], foto: ph(k), valido: true, criadoEm: new Date(t0 - (30 - i - j) * 3600e3).toISOString() }); });
-      ROSTER.forEach((p, i) => { if (i === 0) return; const ev = i % 2 ? "rj" : "sp"; const n = Math.max(1, 9 - i); for (let j = 0; j < n; j++) { const cid = ((j * 4 + i) % 15) + 1; const outros = j % 3 === 0 ? [ROSTER[(i + 2) % ROSTER.length].id].filter(x => x !== ROSTER[0].id) : []; st.subs.push({ id: "f" + (k++), evento: ev, desafio: cid, por: p.id, marcados: [p.id, ...outros], foto: ph(k), valido: true, criadoEm: new Date(t0 + (i * 7 + j) * 60e3).toISOString() }); } });
+      st = { subs: [], cfg: { modoTeste: true, esquentaAberto: true, relAtivo: 0, relTextos: {} }, extra: [] };
+      // começa vazio: sem envios de exemplo
     }
     st.extra.forEach(r => { if (!ROSTER.some(x => x.id === r.id)) ROSTER.push(r); });
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { } };
@@ -348,6 +354,7 @@
         async setValid(id, v) { const s = st.subs.find(x => x.id === id); if (s) s.valido = v; save(); },
         async setLightning(id, active, desc) { st.cfg.relAtivo = active ? id : (st.cfg.relAtivo === id ? 0 : st.cfg.relAtivo); if (desc) st.cfg.relTextos[id] = desc; save(); },
         async lightningAll() { const c = C(); return [101, 102, 103].map(id => ({ id, description: c.relTextos[id], active: c.relAtivo === id })); },
+        async limparTeste() { const n = st.subs.length; st.subs = []; save(); return n; },
         async settings() { return { modoTeste: !!st.cfg.modoTeste, esquentaAberto: !!st.cfg.esquentaAberto }; },
         async setSetting(k, v) { st.cfg[k] = !!v; save(); },
         async importar(linhas) { linhas.forEach(l => { const r = { id: l.id, full_name: l.nome, area: l.area || "" }; const i = ROSTER.findIndex(x => x.id === l.id); if (i >= 0) ROSTER[i] = r; else ROSTER.push(r); st.extra = st.extra.filter(x => x.id !== r.id).concat(r); }); save(); return linhas.length; },
