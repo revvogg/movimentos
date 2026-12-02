@@ -59,7 +59,7 @@
     msg.textContent = ""; $("#sendCodeBtn").disabled = true; $("#sendCodeBtn").textContent = "ENTRANDO…";
     try { await API.login(email); await afterLogin(); }
     catch (er) { msg.textContent = er.message; }
-    finally { $("#sendCodeBtn").disabled = false; $("#sendCodeBtn").textContent = "ENTRAR"; }
+    finally { $("#sendCodeBtn").disabled = false; $("#sendCodeBtn").textContent = "BORA COMEÇAR"; }
   };
   $("#changeUser").onclick = async () => { await API.signOut(); profile = null; $("#email").value = ""; done = new Set(); carSig = ""; posicionado = false; modo = null; $("#admin").classList.add("hidden"); show("welcome"); window.scrollTo({ top: 0 }); };
   $("#verRanking").onclick = () => go("ranking");

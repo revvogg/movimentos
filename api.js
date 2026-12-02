@@ -67,7 +67,7 @@
     modoTeste: true, esquentaAberto: true, top: 10, maxMarcados: 15, abreAntesMin: 30, fechaDepoisMin: 15,
     relAtivo: 0, relTextos: { "101": REL_TXT[101], "102": REL_TXT[102], "103": REL_TXT[103] },
     eventos: {
-      rj: { cidade: "Rio de Janeiro", local: "Frontera Lounge Península", endereco: "Av. João Cabral de Mello Neto, 850 · Barra da Tijuca", inicio: new Date("2026-12-08T18:00:00-03:00"), fim: new Date("2026-12-08T22:30:00-03:00") },
+      rj: { cidade: "Rio de Janeiro", local: "Frontera Lounge Península", endereco: "Av. João Cabral de Mello Neto, 850 · Barra da Tijuca", inicio: new Date("2026-12-08T18:30:00-03:00"), fim: new Date("2026-12-08T22:30:00-03:00") },
       sp: { cidade: "São Paulo", local: "Pasquim Bar e Prosa", endereco: "R. Aspicuelta, 524 · Vila Madalena", inicio: new Date("2026-12-10T18:30:00-03:00"), fim: new Date("2026-12-10T22:30:00-03:00") }
     }
   };

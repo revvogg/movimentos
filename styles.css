@@ -366,3 +366,29 @@ main{width:100%;max-width:1120px;margin:0 auto;padding:0 max(16px,env(safe-area-
 .done-overlay .box{padding:28px 22px;border-radius:28px;background:rgba(10,14,28,.96);border:1px solid var(--line-2);box-shadow:0 30px 80px -20px rgba(0,0,0,.9)}
 .done-overlay .next{background:rgba(255,255,255,.06)}
 body.dentro .hero-brand{display:none}
+
+/* tela inicial (texto do G&G) */
+.mf{font-size:clamp(26px,6.6vw,42px)}
+.how .ic{font-size:15px}
+.vale{margin:4px 0 10px;padding:14px 16px;border-radius:16px;background:linear-gradient(100deg,rgba(255,96,0,.16),rgba(0,107,255,.16));border:1px solid rgba(255,255,255,.14);font-size:14px;color:#dfe3ea}
+.vale b{color:#fff}
+.pequenos{margin:0 0 18px;font:800 15px var(--display);font-stretch:112%;color:var(--amarelo)}
+.sobre{margin-top:24px;border:1px solid var(--line-2);border-radius:20px;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.sobre summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px;padding:16px 18px;font:800 14px/1.3 var(--display);font-stretch:112%}
+.sobre summary::-webkit-details-marker{display:none}
+.sobre summary::after{content:"+";color:var(--amarelo);font-size:22px;line-height:1}
+.sobre[open] summary::after{content:"–"}
+.sobre-txt{padding:0 18px 18px;font-size:14.5px;color:#d6d9e0}
+.sobre-txt p{margin:0 0 12px}
+.sobre-k{margin:18px 0 8px!important;font:800 11px var(--display);font-stretch:125%;letter-spacing:.18em;text-transform:uppercase;color:var(--amarelo)}
+.tres,.lista{margin:0 0 6px;padding:0;list-style:none;display:grid;gap:8px}
+.tres li{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border-left:3px solid var(--stop)}
+.tres li:nth-child(2){border-left-color:var(--amarelo)}.tres li:nth-child(3){border-left-color:var(--go-2)}
+.tres b{color:#fff}
+.locais{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+@media(max-width:480px){.locais{grid-template-columns:1fr}}
+.local{display:grid;gap:4px;padding:14px;border-radius:16px;border:1px solid rgba(255,96,0,.55);font-size:13px;color:var(--muted)}
+.local.sp{border-color:rgba(0,186,255,.55)}
+.local small{font:800 10px var(--display);font-stretch:125%;letter-spacing:.16em;color:var(--stop)}
+.local.sp small{color:var(--go-2)}
+.local b{font:900 30px/1 var(--display);font-stretch:125%;color:var(--amarelo)}

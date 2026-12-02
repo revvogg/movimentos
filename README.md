@@ -27,7 +27,7 @@ Com o `config.js` vazio, o app abre em **modo demonstração** (dados fictícios
 - **Pontos (não aparecem nos cards)**: home office **0,5** · festa **1,0** (01–05, 07, 08, 09, 12) ou **1,5** (06, 10, 11, 13, 14, 15) · Relâmpago **1,5**. Para mudar, edite `FESTA`/`HOME`/`REL_PTS` no início do `api.js`.
 - **Coletivo**: quem envia marca os colegas da foto (máx. 15). Cada pessoa pontua 1 vez por dinâmica.
 - **Ranking geral único** (home office + festa RJ + festa SP), com a marcação **RJ** ou **SP** pela festa em que a pessoa pontuou e filtro Geral/RJ/SP. Top 10 em destaque. Desempate: quem chegou primeiro à pontuação.
-- **Festa**: as dinâmicas da festa só valem no horário de cada cidade (Rio 08/12 18h–22h30 · SP 10/12 18h30–22h30, abrem 30 min antes e fecham 15 min depois), conferido pelo servidor.
+- **Festa**: as dinâmicas da festa só valem no horário de cada cidade (Rio 08/12 18h30–22h30 · SP 10/12 18h30–22h30, abrem 30 min antes e fecham 15 min depois), conferido pelo servidor.
 - **Mural**: no app (aba Mural, com filtros e foto em tela cheia) e **mural público para o HUB** (`mural.html`).
 
 ## Mural no HUB (iframe)
