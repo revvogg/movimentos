@@ -392,3 +392,5 @@ body.dentro .hero-brand{display:none}
 .local small{font:800 10px var(--display);font-stretch:125%;letter-spacing:.16em;color:var(--stop)}
 .local.sp small{color:var(--go-2)}
 .local b{font:900 30px/1 var(--display);font-stretch:125%;color:var(--amarelo)}
+.quando{margin:16px 0 0;font:800 12px var(--display);font-stretch:125%;letter-spacing:.16em;color:var(--muted)}
+.vale{margin-bottom:18px}
